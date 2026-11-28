@@ -556,16 +556,6 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
       </details>
     </section>
 
-    <!-- Holdings map -->
-    <section class="card" id="tmSec">
-      <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
-        <div><h2 class="font-semibold">🗺️ Holdings Map</h2><p class="text-xs text-slate-400" id="tmNote"></p></div>
-        <div class="hd-seg" id="tmTabs"><button type="button" data-tm="cost">Weight · Investment</button><button type="button" data-tm="value">Weight · Market Value</button><button type="button" data-tm="pl">P&amp;L</button><button type="button" data-tm="div">Dividends</button></div>
-      </div>
-      <div id="tmPills" class="mb-3"></div>
-      <div id="tmBox"></div>
-    </section>
-
     <!-- Dividends per stock -->
     <section class="card" id="divStockSec">
       <div class="mb-3"><h2 class="font-semibold">🎁 Dividends by Stock</h2><p class="text-xs text-slate-400" id="divBase"></p></div>
@@ -587,6 +577,16 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
         </div>
         <div id="li3" class="legend mt-2"></div>
       </div>
+    </section>
+
+    <!-- Holdings map -->
+    <section class="card" id="tmSec">
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+        <div><h2 class="font-semibold">🗺️ Holdings Map</h2><p class="text-xs text-slate-400" id="tmNote"></p></div>
+        <div class="hd-seg" id="tmTabs"><button type="button" data-tm="cost">Weight · Investment</button><button type="button" data-tm="value">Weight · Market Value</button><button type="button" data-tm="pl">P&amp;L</button><button type="button" data-tm="div">Dividends</button></div>
+      </div>
+      <div id="tmPills" class="mb-3"></div>
+      <div id="tmBox"></div>
     </section>
 
     <!-- Data Tables Section (Side-by-Side Excel View or Tabbed) -->
@@ -919,7 +919,7 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
 
 <script>
 'use strict';
-const APP_VERSION = '2026-11-28.9';
+const APP_VERSION = '2026-11-28.10';
 (function autoUpdate() {   // GitHub Pages and some browsers serve a cached copy; check for a newer published copy and reload into it
   if (!/^https?:$/.test(location.protocol)) return;
   const check = async () => {
@@ -1277,10 +1277,10 @@ function frame(c, ymax, labels, xt, yt, every = 1, rot = false) {
   if (yt) { x.save(); x.translate(11, (T + B) / 2); x.rotate(-Math.PI / 2); x.fillText(yt, 0, 0); x.restore(); }
   return { L, R, T, B, Y, slot, sc };
 }
-function bars(id, labels, full, series, xt, yt) { // series: [{label,color,data}]
+function bars(id, labels, full, series, xt, yt, showVals) { // series: [{label,color,data}]; showVals: print each bar's amount on top
   const rot = labels.length > 5, minW = labels.length * Math.max(34, series.length * 7 + 14) + 60;
   const c = prep(id, minW), { x, w } = c;
-  const ymax = Math.max(0, ...series.flatMap(s => s.data)), g = frame(c, ymax, labels, xt, yt, 1, rot), hits = [];
+  const ymax = Math.max(0, ...series.flatMap(s => s.data)) * (showVals ? 1.15 : 1), g = frame(c, ymax, labels, xt, yt, 1, rot), hits = [];
   const S = series.length || 1, gap = g.slot * .2, bw = Math.min(30, (g.slot - gap) / S);
   series.forEach((s, si) => {
     x.fillStyle = s.color;
@@ -1288,6 +1288,7 @@ function bars(id, labels, full, series, xt, yt) { // series: [{label,color,data}
       if (!v) return; const bx = g.L + g.slot * i + (g.slot - bw * S) / 2 + bw * si, by = g.Y(v), bh = g.B - by;
       x.beginPath(); x.roundRect ? x.roundRect(bx + .5, by, Math.max(1, bw - 1), bh, [3, 3, 0, 0]) : x.rect(bx + .5, by, Math.max(1, bw - 1), bh); x.fill();
       hits.push([bx, by, bw, bh, `${full[i]} · ${s.label}: ${fmt(v)}`]);
+      if (showVals) { const t = g.slot > 78 ? (+v).toLocaleString('en-US', { maximumFractionDigits: 0 }) : kfmt(v); x.save(); x.font = '600 11px system-ui, sans-serif'; x.fillStyle = c.t.txt; x.textAlign = 'center'; x.textBaseline = 'bottom'; x.fillText(t, bx + bw / 2, by - 4); x.restore(); x.fillStyle = s.color; }
     });
   });
   c.cv._hit = (px, py) => { const h = hits.find(r => px >= r[0] && px <= r[0] + r[2] && py >= r[1] - 4 && py <= r[1] + r[3]); return h && h[4]; };
@@ -3550,7 +3551,7 @@ function renderInvestmentCharts() {
     });
     const fullM = mKeys.map(mlabel);
     const dataM = mKeys.map(k => monthlyDivs[k]);
-    bars('ci3', shortM, fullM, [{ label: 'Dividends', color: '#10b981', data: dataM }], 'Month', 'PKR');
+    bars('ci3', shortM, fullM, [{ label: 'Dividends', color: '#10b981', data: dataM }], 'Month', 'PKR', true);
     legend('ci3', [{ label: 'Monthly Dividend Inflow', color: '#10b981' }]);
   }
 }
