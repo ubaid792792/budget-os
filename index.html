@@ -963,7 +963,11 @@ try {
     history.replaceState(null, '', location.pathname + location.search);
   }
 } catch (e) {}
-addEventListener('hashchange', () => { if (/[#&](cfg|code)=/.test(location.hash)) location.reload(); });
+try {   // one-time private link carrying a holdings snapshot: ...#holdings=<base64 JSON>; never stored in the repo
+  const hm = location.hash.match(/[#&]holdings=([^&]+)/);
+  if (hm) { const raw = decodeURIComponent(hm[1]).replace(/-/g, '+').replace(/_/g, '/'); const js = JSON.parse(decodeURIComponent(escape(atob(raw)))); if (js && typeof js === 'object') localStorage.setItem('finance_pending_holdings', JSON.stringify(js)); history.replaceState(null, '', location.pathname + location.search); }
+} catch (e) {}
+addEventListener('hashchange', () => { if (/[#&](cfg|code|holdings)=/.test(location.hash)) location.reload(); });
 if (!activeCfg) activeCfg = firebaseConfig;
 /* ========= helpers ========= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -2969,7 +2973,7 @@ function renderInvestments() {
 
   // 3. Render Tables
   renderInvestmentTables();
-  renderHoldings(); renderDivStocks(); refreshPrices(false);
+  applyPendingHoldings(); renderHoldings(); renderDivStocks(); refreshPrices(false);
 }
 
 /* ===== Holdings (per-stock capital gains) + per-stock dividends ===== */
@@ -3058,14 +3062,14 @@ function renderPriceBar() {
 function renderHoldings() {
   const box = $('#holdBox'); if (!box) return;
   renderPriceBar(); $('#holdPills').innerHTML = portPills();
-  const rows = sortBy(scopeHoldings(), hSort), realized = scopeStocks().reduce((a, r) => a + r.realized, 0);
+  const rows = sortBy(scopeHoldings(), hSort), realized = scopeStocks().reduce((a, r) => a + r.realized, 0) + scopePorts().reduce((a, p) => a + (+p.realizedBase || 0), 0);
   renderTradeList();
-  if (!rows.length) { box.innerHTML = `<div class="text-center py-8 text-slate-400"><div class="text-3xl mb-1">📊</div>No holdings in ${activePort === 'all' ? 'any portfolio' : esc(portName(activePort))} yet.<br>Tap <b>+ Buy / Sell</b> to record the shares you bought; holdings, value and gains are worked out automatically.</div>`; return; }
+  if (!rows.length) { box.innerHTML = `<div class="text-center py-8 text-slate-400"><div class="text-3xl mb-1">📊</div>No holdings in ${activePort === 'all' ? 'any portfolio' : esc(portName(activePort))} yet.<br>Tap <b>+ Buy / Sell</b> to record shares you bought, or load your broker's holdings file.<div class="mt-3"><button type="button" class="btn-s text-xs" onclick="document.getElementById('holdCsv').click()">⬆ Import broker CSV</button></div></div>`; return; }
   const T = rows.reduce((t, r) => { t.cost += r.cost; if (r.value != null) { t.value += r.value; t.vcost += r.cost; } if (r.day != null) t.day += r.day; return t; }, { cost: 0, value: 0, vcost: 0, day: 0 });
   const tpl = T.value - T.vcost, prevVal = T.value - T.day, dayP = prevVal ? T.day / prevVal * 100 : null, tplP = T.vcost ? tpl / T.vcost * 100 : null;
   const sub = r => esc(r.name) + (activePort === 'all' ? ` · ${esc(r.ports.map(portName).join(', '))}` : '');
   const acts = r => `<button class="mini" data-trade="buy|${esc(r.symbol)}">Buy</button> <button class="mini" data-trade="sell|${esc(r.symbol)}">Sell</button>`;
-  const summary = `<div class="hd-sum"><div><span>Total cost</span><b>${fmt(T.cost)}</b></div><div><span>Market value</span><b>${fmt(T.value)}</b></div><div><span>Today</span>${plInline(T.day, dayP)}</div><div><span>Capital gain</span>${plInline(tpl, tplP)}</div>${Math.abs(realized) > 0.5 ? `<div><span>Realised (sold)</span>${plInline(realized, null)}</div>` : ''}</div>`;
+  const summary = `<div class="hd-sum"><div><span>Total cost</span><b>${fmt(T.cost)}</b></div><div><span>Market value</span><b>${fmt(T.value)}</b></div><div><span>Today</span>${plInline(T.day, dayP)}</div><div><span>Capital gain</span>${plInline(tpl, tplP)}</div>${Math.abs(realized) > 0.5 ? `<div><span>Realised P&amp;L</span>${plInline(realized, null)}</div>` : ''}</div>`;
   if (isMobile()) {
     box.innerHTML = summary + `<div class="flex justify-end mb-2">${sortSel([['value', 'Value'], ['pl', 'Total P&L'], ['plp', 'Total P&L %'], ['day', 'Daily P&L'], ['cost', 'Total cost'], ['symbol', 'Symbol']], hSort, 'data-hsort')}</div>` +
       rows.map(r => `<div class="hd-card"><div class="hd-top">${avatar(r.symbol)}<div class="hd-id"><div class="font-semibold">${esc(r.symbol)}</div><div class="hd-sub">${sub(r)}</div></div><div class="hd-val"><div class="font-semibold">${r.value == null ? '—' : fmt(r.value)}</div>${plInline(r.pl, r.plp)}</div></div>
@@ -3095,22 +3099,22 @@ function renderDivStocks() {
   const box = $('#divStockBox'); if (!box) return;
   $('#divPills').innerHTML = portPills();
   const net = calcPortfolioMetrics(activePort).netInvestment, inv = {};
-  scopeStocks().forEach(s => inv[s.symbol] = s.invested);
+  scopeStocks().forEach(s => { if (s.shares > 1e-9) inv[s.symbol] = s.cost; });
   const g = {};
   scopePorts().forEach(p => (p.dividends || []).forEach(d => { const s = (d.symbol || 'Others').toUpperCase(); const r = g[s] || (g[s] = { symbol: s, total: 0, count: 0, last: '' }); r.total += +d.amount || 0; r.count++; if (String(d.date) > r.last) r.last = String(d.date); }));
   const rows = sortBy(Object.values(g).map(r => ({ ...r, pnet: net > 0 ? r.total / net * 100 : null, pcost: inv[r.symbol] ? r.total / inv[r.symbol] * 100 : null })), dSort);
-  $('#divBase').textContent = `${activePort === 'all' ? 'All portfolios' : portName(activePort)} · net invested ${fmt(net)}`;
+  $('#divBase').textContent = `${activePort === 'all' ? 'All portfolios' : portName(activePort)} · total investment ${fmt(net)}`;
   if (!rows.length) { box.innerHTML = '<div class="text-center py-8 text-slate-400"><div class="text-3xl mb-1">🎁</div>No dividends recorded in this portfolio yet.</div>'; return; }
   const tot = rows.reduce((a, r) => a + r.total, 0), cnt = rows.reduce((a, r) => a + r.count, 0);
-  const pc = r => r.pcost == null ? '<span class="text-xs text-slate-400" title="Record a Buy for this stock to see this">no buy cost</span>' : `<b>${r.pcost.toFixed(2)}%</b>`;
+  const pc = r => r.pcost == null ? '<span class="text-xs text-slate-400" title="You don\'t hold this stock now">not held</span>' : `<b>${r.pcost.toFixed(2)}%</b>`;
   const pn = r => r.pnet == null ? '—' : `<b>${r.pnet.toFixed(2)}%</b><div class="hd-bar"><i style="width:${Math.min(100, r.pnet / Math.max(...rows.map(x => x.pnet || 0)) * 100)}%"></i></div>`;
-  const note = '<p class="text-xs text-slate-400 mt-2"><b>% of net invested</b> = stock\'s dividend ÷ the selected portfolio\'s net invested cash (deposits − withdrawals). <b>% of stock cost</b> = stock\'s dividend ÷ the amount you paid for that stock (opening positions + buys).</p>';
+  const note = '<p class="text-xs text-slate-400 mt-2"><b>% of Total Investment</b> = dividends received from the stock ÷ the selected portfolio\'s total investment (deposits − withdrawals). <b>% of Stock Investment</b> = dividends received from the stock ÷ the cost of your current holding in that stock.</p>';
   if (isMobile()) {
-    box.innerHTML = `<div class="flex justify-end mb-2">${sortSel([['total', 'Total dividend'], ['pcost', '% of stock cost'], ['count', 'Payouts'], ['symbol', 'Stock']], dSort, 'data-dsort')}</div>` + rows.map(r => `<div class="hd-card"><div class="hd-top"><span class="pill text-white" style="background:${getTickerColor(r.symbol)}">${esc(r.symbol)}</span><div class="hd-id"><div class="hd-sub">${r.count} payout${r.count === 1 ? '' : 's'} · last ${esc(r.last)}</div></div><div class="hd-val font-semibold text-emerald-600 dark:text-emerald-400">${fmt(r.total)}</div></div><div class="hd-grid"><div><span>% of net invested</span>${pn(r)}</div><div><span>% of stock cost</span>${pc(r)}</div></div></div>`).join('') +
+    box.innerHTML = `<div class="flex justify-end mb-2">${sortSel([['total', 'Total dividend'], ['pcost', '% of Stock Investment'], ['count', 'Payouts'], ['symbol', 'Stock']], dSort, 'data-dsort')}</div>` + rows.map(r => `<div class="hd-card"><div class="hd-top"><span class="pill text-white" style="background:${getTickerColor(r.symbol)}">${esc(r.symbol)}</span><div class="hd-id"><div class="hd-sub">${r.count} payout${r.count === 1 ? '' : 's'} · last ${esc(r.last)}</div></div><div class="hd-val font-semibold text-emerald-600 dark:text-emerald-400">${fmt(r.total)}</div></div><div class="hd-grid"><div><span>% of Total Investment</span>${pn(r)}</div><div><span>% of Stock Investment</span>${pc(r)}</div></div></div>`).join('') +
       `<div class="hd-card font-semibold flex justify-between"><span>Total · ${cnt} payouts</span><span class="text-emerald-600 dark:text-emerald-400">${fmt(tot)}${net > 0 ? ` · ${(tot / net * 100).toFixed(2)}%` : ''}</span></div>` + note;
     return;
   }
-  box.innerHTML = `<div class="inv-table-wrap" style="max-height:none"><table class="inv-table" style="min-width:620px"><thead><tr>${thS('symbol', 'Stock', dSort, 0, 'data-ds')}${thS('total', 'Total Dividend', dSort, 1, 'data-ds')}${thS('count', 'Payouts', dSort, 1, 'data-ds')}${thS('pnet', '% of Net Invested', dSort, 1, 'data-ds')}${thS('pcost', '% of Stock Cost', dSort, 1, 'data-ds')}</tr></thead><tbody>
+  box.innerHTML = `<div class="inv-table-wrap" style="max-height:none"><table class="inv-table" style="min-width:620px"><thead><tr>${thS('symbol', 'Stock', dSort, 0, 'data-ds')}${thS('total', 'Total Dividend', dSort, 1, 'data-ds')}${thS('count', 'Payouts', dSort, 1, 'data-ds')}${thS('pnet', '% of Total Investment', dSort, 1, 'data-ds')}${thS('pcost', '% of Stock Investment', dSort, 1, 'data-ds')}</tr></thead><tbody>
     ${rows.map(r => `<tr><td><span class="pill text-white" style="background:${getTickerColor(r.symbol)}">${esc(r.symbol)}</span><div class="text-xs text-slate-400 mt-0.5">last ${esc(r.last)}</div></td><td class="text-right font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${fmt(r.total)}</td><td class="text-right">${r.count}</td><td class="text-right" style="min-width:9rem">${pn(r)}</td><td class="text-right">${pc(r)}</td></tr>`).join('')}
     </tbody><tfoot><tr style="font-weight:700"><td>Total</td><td class="text-right whitespace-nowrap text-emerald-600 dark:text-emerald-400">${fmt(tot)}</td><td class="text-right">${cnt}</td><td class="text-right">${net > 0 ? (tot / net * 100).toFixed(2) + '%' : '—'}</td><td></td></tr></tfoot></table></div>` + note;
 }
@@ -3184,6 +3188,16 @@ $('#tradeForm').addEventListener('submit', ev => {
   persist(); ovlClose($('#tradeOvl'), $('#tradeForm')); renderInvestments(); toast(tradeEdit ? 'Trade updated' : (tradeSide === 'buy' ? 'Buy recorded' : 'Sell recorded')); refreshPrices(true);
 });
 
+function applyPendingHoldings() {
+  let pend = null; try { pend = JSON.parse(localStorage.getItem('finance_pending_holdings') || 'null'); } catch (e) {}
+  if (!pend || (cloud.on && !cloud.mReady)) return;
+  const done = [];
+  Object.keys(pend).forEach(pk => { const P = investments.portfolios[pk], d = pend[pk]; if (!P || !d || !Array.isArray(d.h)) return;
+    P.holdings = d.h.map(x => ({ id: uid(), symbol: String(x[0]).toUpperCase(), name: x[1] || '', shares: +x[2], cost: +x[3] })).filter(x => x.symbol && x.shares > 0 && x.cost > 0);
+    if (d.r != null) P.realizedBase = +d.r; done.push(portName(pk) + ' (' + P.holdings.length + ')'); });
+  localStorage.removeItem('finance_pending_holdings');
+  if (done.length) { persist(); setTimeout(() => toast('Holdings loaded: ' + done.join(', ')), 300); }
+}
 /* Import a broker holdings CSV (Symbol, Company Name, Quantity, Total Cost or Avg Cost, Realized P&L) as a portfolio's opening positions */
 function parseCsv(t) {
   const rows = []; let row = [], f = '', q = false;
