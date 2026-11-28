@@ -918,7 +918,7 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
 
 <script>
 'use strict';
-const APP_VERSION = '2026-11-28.6';
+const APP_VERSION = '2026-11-28.7';
 (function autoUpdate() {   // GitHub Pages and some browsers serve a cached copy; check for a newer published copy and reload into it
   if (!/^https?:$/.test(location.protocol)) return;
   const check = async () => {
@@ -1888,6 +1888,20 @@ function cloudOnEntries(list, fromCache, pending) {
   touch(fromCache, pending);
 }
 function metaDefaults(d) { return { categories: Array.isArray(d.categories) ? d.categories : [], tags: Array.isArray(d.tags) ? d.tags : [], budgets: d.budgets && typeof d.budgets === 'object' && !Array.isArray(d.budgets) ? d.budgets : {}, zakat: normZ(d.zakat), people: Array.isArray(d.people) ? d.people : [], loans: Array.isArray(d.loans) ? d.loans : [], investments: d.investments || investments }; }
+// Take the cloud's investments, but never drop holdings/trades this device has and the cloud lacks
+// (devices on older versions used to overwrite them); returns true when local data was kept and must be pushed.
+function mergeInvestments(remote) {
+  if (!remote || !remote.portfolios) return false;
+  const local = investments && investments.portfolios ? investments : { portfolios: {} }, out = JSON.parse(JSON.stringify(remote)); let kept = false;
+  Object.keys(local.portfolios).forEach(k => {
+    const L = local.portfolios[k], R = out.portfolios[k];
+    if (!R) { out.portfolios[k] = L; kept = true; return; }
+    ['holdings', 'trades'].forEach(f => { if (!(R[f] || []).length && (L[f] || []).length) { R[f] = L[f]; kept = true; } });
+    if (R.realizedBase == null && L.realizedBase != null) { R.realizedBase = L.realizedBase; kept = true; }
+  });
+  if (local.holdingsSeedV1 && !out.holdingsSeedV1) out.holdingsSeedV1 = true;
+  investments = out; return kept;
+}
 function saveMetaLocal() { save('finance_categories', categories); save('finance_tags', tags); save('finance_budgets', budgets); save('finance_zakat', zakat); save('finance_people', people); save('finance_loans', loans); save('finance_investments', investments); }
 function cloudOnMeta(d, fromCache, pending) {
   if (!cloud.mReady) {
@@ -1898,14 +1912,14 @@ function cloudOnMeta(d, fromCache, pending) {
       if (first) {   // first connect: merge this device's data into the cloud's
         categories = [...new Set([...r.categories, ...categories])]; tags = [...new Set([...r.tags, ...tags])]; budgets = { ...budgets, ...r.budgets };
         zakat = { target: r.zakat.target || zakat.target, cat: r.zakat.entries.length || r.zakat.target ? r.zakat.cat : zakat.cat, cats: r.zakat.cats || zakat.cats, entries: byId(r.zakat.entries, zakat.entries), copied: [...new Set([...r.zakat.copied, ...zakat.copied])] };
-        people = byId(r.people, people); loans = byId(r.loans, loans);
-      } else { categories = r.categories.length ? r.categories : categories; tags = r.tags; budgets = r.budgets; zakat = r.zakat; people = r.people; loans = r.loans; }
+        people = byId(r.people, people); loans = byId(r.loans, loans); mergeInvestments(d.investments);
+      } else { categories = r.categories.length ? r.categories : categories; tags = r.tags; budgets = r.budgets; zakat = r.zakat; people = r.people; loans = r.loans; mergeInvestments(d.investments); }
     } else cloud.metaStr = '';
     cloud.mReady = true; try { localStorage.setItem('finance_cloud_seeded_m', seedKey()); } catch (e) {}
     saveMetaLocal(); renderAll(); cloudPush();
   } else if (d) {
     const r = metaDefaults(d), j = canon(r);
-    if (j !== cloud.metaStr) { cloud.metaStr = j; if (r.categories.length) categories = r.categories; tags = r.tags; budgets = r.budgets; zakat = r.zakat; people = r.people; loans = r.loans; saveMetaLocal(); renderAll(); }
+    if (j !== cloud.metaStr) { cloud.metaStr = j; if (r.categories.length) categories = r.categories; tags = r.tags; budgets = r.budgets; zakat = r.zakat; people = r.people; loans = r.loans; const kept = mergeInvestments(d.investments); saveMetaLocal(); renderAll(); if (kept) cloudPush(); }
   }
   touch(fromCache, pending);
 }
