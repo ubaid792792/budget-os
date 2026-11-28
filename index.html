@@ -301,6 +301,21 @@ table{border-collapse:collapse}ul{list-style:none}summary{list-style:revert}
 @media (max-width:639px){#investView .card{padding:.85rem}#invCol>.flex,#invCol>.flex>.flex,#divCol>.flex,#divCol>.flex>.flex{flex-wrap:wrap}#invSearch,#divSearch{width:100%!important}}
 .hd-sum .whitespace-nowrap{white-space:normal}
 .hd-tbl{min-width:0!important;width:100%}.hd-tbl th{white-space:normal!important;line-height:1.25;vertical-align:bottom}.hd-tbl th,.hd-tbl td{padding:.55rem .5rem!important}.hd-tbl td:first-child{max-width:15rem}.hd-tbl .hd-sub{max-width:12rem}
+#investView[data-pane=over] #txSec{display:none}
+#investView[data-pane=tx]>:not(#txSec):not(.inv-keep){display:none}
+.hd-seg{display:inline-flex;gap:.2rem;padding:.2rem;border-radius:.75rem;background:#f1f5f9;border:1px solid #e2e8f0;flex-wrap:wrap}
+.dark .hd-seg{background:#0f172a;border-color:#1e293b}
+.hd-seg button{padding:.35rem .75rem;border-radius:.55rem;font-size:.78rem;font-weight:600;color:#64748b;white-space:nowrap}
+.hd-seg button.on{background:#fff;color:#0f172a;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.dark .hd-seg button.on{background:#1e293b;color:#34d399}
+.tm-wrap{display:flex;gap:1.25rem;align-items:flex-start}
+.tm-map{position:relative;flex:1;border-radius:.6rem;overflow:hidden;background:#0f172a}
+.tm-cell{position:absolute;box-sizing:border-box;border:1px solid rgba(15,23,42,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;overflow:hidden;line-height:1.2;padding:2px}
+.tm-cell b{font-size:.8rem}.tm-cell span{font-size:.72rem;opacity:.95}
+.tm-legend{flex:1;min-width:0;display:flex;flex-direction:column;gap:.55rem;font-size:.82rem}
+.tm-legend li{display:flex;align-items:center;gap:.5rem}.tm-legend li b{min-width:4.2rem}.tm-legend li span{margin-left:auto;white-space:nowrap}
+.tm-legend i{width:.6rem;height:.6rem;border-radius:50%;flex:none}
+@media (max-width:899px){.tm-wrap{flex-direction:column}.tm-map{width:100%;flex:none}.tm-legend{width:100%}}
 .hd-bar{height:4px;border-radius:9px;background:rgba(100,116,139,.2);margin-top:4px;min-width:5rem}.hd-bar i{display:block;height:4px;border-radius:9px;background:#10b981}
 header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); padding-bottom: 0.375rem; }
 .main-nav { display: inline-flex; align-items: center; gap: .25rem; padding: .25rem; border-radius: .75rem; background: #f1f5f9; border: 1px solid #e2e8f0; margin: .125rem 0; flex-shrink: 0; }
@@ -474,7 +489,7 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
   <!-- Investment Portal -->
   <div id="investView" class="space-y-5 hidden">
     <!-- Portfolio Selector & Actions Bar -->
-    <section class="card !p-3 sm:!p-4 flex flex-wrap items-center justify-between gap-3">
+    <section class="card !p-3 sm:!p-4 flex flex-wrap items-center justify-between gap-3 inv-keep">
       <div class="flex items-center gap-1.5 overflow-x-auto noscroll py-0.5" role="tablist" aria-label="Investment Portfolios">
         <button type="button" role="tab" class="port-tab active" data-port="all" id="tabPortAll">
           <span>🌐</span> All Portfolios
@@ -507,8 +522,10 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
       </div>
     </section>
 
+    <div class="hd-seg inv-keep" style="align-self:flex-start"><button type="button" data-invpane="over">📊 Overview</button><button type="button" data-invpane="tx">🧾 Transactions</button></div>
+
     <!-- Portfolio Banner / Status Details -->
-    <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500 inv-keep">
       <div class="flex items-center gap-2">
         <span id="portBadge" class="pill bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold uppercase tracking-wider text-[11px]">All Accounts</span>
         <span id="portSubtitle">Consolidated KTrades &amp; AKD Portfolios</span>
@@ -539,6 +556,16 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
       </details>
     </section>
 
+    <!-- Holdings map -->
+    <section class="card" id="tmSec">
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+        <div><h2 class="font-semibold">🗺️ Holdings Map</h2><p class="text-xs text-slate-400" id="tmNote"></p></div>
+        <div class="hd-seg" id="tmTabs"><button type="button" data-tm="cost">Weight · Investment</button><button type="button" data-tm="value">Weight · Market Value</button><button type="button" data-tm="pl">P&amp;L</button></div>
+      </div>
+      <div id="tmPills" class="mb-3"></div>
+      <div id="tmBox"></div>
+    </section>
+
     <!-- Dividends per stock -->
     <section class="card" id="divStockSec">
       <div class="mb-3"><h2 class="font-semibold">🎁 Dividends by Stock</h2><p class="text-xs text-slate-400" id="divBase"></p></div>
@@ -547,7 +574,7 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
     </section>
 
     <!-- Visual Analytics & Charts Row -->
-    <section class="grid lg:grid-cols-3 gap-4">
+    <section class="grid lg:grid-cols-2 gap-4">
       <!-- Stock Dividend Contribution Donut -->
       <div class="card lg:col-span-1">
         <div class="flex items-center justify-between mb-2">
@@ -559,19 +586,6 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
           <div id="ei1" class="empty hidden"></div>
         </div>
         <div id="li1" class="max-h-36 overflow-y-auto mt-2.5"></div>
-      </div>
-
-      <!-- Capital vs Value Performance Comparison Bar Chart -->
-      <div class="card lg:col-span-1">
-        <div class="flex items-center justify-between mb-2">
-          <h2 class="font-semibold text-sm">Capital vs Total Value</h2>
-          <span class="text-xs text-slate-400">Return Breakdown</span>
-        </div>
-        <div class="cvbox" style="height:15rem">
-          <div class="cvscroll"><div class="cv"><canvas id="ci2"></canvas></div></div>
-          <div id="ei2" class="empty hidden"></div>
-        </div>
-        <div id="li2" class="legend mt-2"></div>
       </div>
 
       <!-- Monthly Dividend Timeline Bar Chart -->
@@ -589,7 +603,7 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
     </section>
 
     <!-- Data Tables Section (Side-by-Side Excel View or Tabbed) -->
-    <section class="card !p-0 overflow-hidden">
+    <section class="card !p-0 overflow-hidden" id="txSec">
       <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="font-semibold" id="tableSecTitle">Portfolio Transactions &amp; Dividends</h2>
@@ -918,7 +932,7 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
 
 <script>
 'use strict';
-const APP_VERSION = '2026-11-28.7';
+const APP_VERSION = '2026-11-28.8';
 (function autoUpdate() {   // GitHub Pages and some browsers serve a cached copy; check for a newer published copy and reload into it
   if (!/^https?:$/.test(location.protocol)) return;
   const check = async () => {
@@ -3093,7 +3107,7 @@ function renderPriceBar() {
   el.innerHTML = `${priceState.busy ? '⏳ Updating prices…' : `Prices updated ${t}`} · TradingView, PSX fallback${priceState.err ? ` · <span class="text-rose-500">${esc(priceState.err)}</span>` : ''}`;
 }
 function renderHoldings() {
-  const box = $('#holdBox'); if (!box) return;
+  const box = $('#holdBox'); if (!box) return; renderTreemap();
   renderPriceBar(); $('#holdPills').innerHTML = portPills();
   const rows = sortBy(scopeHoldings(), hSort), realized = scopeStocks().reduce((a, r) => a + r.realized, 0) + scopePorts().reduce((a, p) => a + (+p.realizedBase || 0), 0);
   renderTradeList();
@@ -3175,6 +3189,48 @@ $('#btnAddHold').onclick = () => openHold(activePort === 'all' ? portIds()[0] : 
 const symOpts = () => [...new Set([...POPULAR_TICKERS, ...portIds().flatMap(k => Object.keys(positions(k))), ...Object.keys(prices)])].sort().map(s => `<option value="${esc(s)}">`).join('');
 const ovlOpen = (o, f) => { o.classList.remove('hidden'); requestAnimationFrame(() => { o.classList.remove('closed'); f.classList.remove('closed'); }); };
 const ovlClose = (o, f) => { o.classList.add('closed'); f.classList.add('closed'); setTimeout(() => o.classList.add('hidden'), 250); };
+
+/* ===== Holdings Map: treemaps of weight by investment / market value, and P&L by stock ===== */
+let tmMode = 'cost';
+function squarify(items, X, Y, W, H) {   // items sorted by v desc; returns rectangles filling W×H
+  const out = [], total = items.reduce((a, b) => a + b.v, 0); if (!total) return out;
+  let x = X, y = Y, w = W, h = H, row = [];
+  const rest = items.map(it => ({ ...it, a: it.v * W * H / total }));
+  const worst = (r, len) => { const s = r.reduce((a, b) => a + b.a, 0), mx = Math.max(...r.map(q => q.a)), mn = Math.min(...r.map(q => q.a)); return Math.max(len * len * mx / (s * s), s * s / (len * len * mn)); };
+  const lay = () => { const s = row.reduce((a, b) => a + b.a, 0);
+    if (w >= h) { const cw = s / h; let cy = y; row.forEach(r => { const rh = r.a / cw; out.push({ ...r, x, y: cy, w: cw, h: rh }); cy += rh; }); x += cw; w -= cw; }
+    else { const rh = s / w; let cx = x; row.forEach(r => { const rw = r.a / rh; out.push({ ...r, x: cx, y, w: rw, h: rh }); cx += rw; }); y += rh; h -= rh; }
+    row = []; };
+  while (rest.length) { const len = Math.min(w, h), it = rest[0]; if (!row.length || worst(row.concat(it), len) <= worst(row, len)) { row.push(it); rest.shift(); } else lay(); }
+  if (row.length) lay();
+  return out;
+}
+function renderTreemap() {
+  const box = $('#tmBox'); if (!box) return;
+  $('#tmPills').innerHTML = portPills();
+  document.querySelectorAll('#tmTabs [data-tm]').forEach(b => b.classList.toggle('on', b.dataset.tm === tmMode));
+  const H0 = scopeHoldings();
+  let items, title;
+  if (tmMode === 'pl') { items = H0.filter(r => r.pl != null && Math.abs(r.pl) > 0).map(r => ({ s: r.symbol, v: Math.abs(r.pl), raw: r.pl, pct: r.plp, c: r.pl >= 0 ? '#22a447' : '#d93030' })); title = 'Size = profit or loss amount · green gain, red loss'; }
+  else { const k = tmMode === 'cost' ? 'cost' : 'value'; items = H0.filter(r => r[k] > 0).map(r => ({ s: r.symbol, v: r[k], raw: r[k], c: getTickerColor(r.symbol) })); const t = items.reduce((a, b) => a + b.v, 0); items.forEach(i => i.pct = i.v / t * 100); title = tmMode === 'cost' ? 'Share of the amount invested in each stock' : 'Share of current market value'; }
+  items.sort((a, b) => b.v - a.v);
+  $('#tmNote').textContent = title;
+  if (!items.length) { box.innerHTML = `<div class="text-center py-10 text-slate-400"><div class="text-3xl mb-1">🗺️</div>${H0.length ? 'Waiting for prices…' : 'No holdings in this portfolio yet.'}</div>`; return; }
+  const wrapW = box.clientWidth || 600, mob = isMobile(), mapW = mob ? wrapW : Math.max(320, wrapW * 0.64), mapH = mob ? Math.round(Math.min(360, wrapW * 0.85)) : Math.round(Math.min(440, Math.max(300, mapW * 0.62)));
+  const rects = squarify(items, 0, 0, mapW, mapH);
+  const lab = r => { const big = r.w > 70 && r.h > 34, mid = r.w > 34 && r.h > 20; return big ? `<b>${esc(r.s)}</b>${tmMode === 'pl' ? `<span>${r.pct >= 0 ? '+' : ''}${(r.pct ?? 0).toFixed(1)}%</span>` : `<span>${r.pct.toFixed(1)}%</span>`}` : mid ? `<b>${esc(r.s.slice(0, Math.max(2, Math.floor(r.w / 11))))}</b>` : ''; };
+  const val = r => tmMode === 'pl' ? `<span class="${r.raw >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${r.raw >= 0 ? '▲' : '▼'} ${fmtN(Math.abs(r.raw))} (${Math.abs(r.pct ?? 0).toFixed(1)}%)</span>` : `<span class="text-slate-500 dark:text-slate-400">${fmtN(r.raw)} (${r.pct.toFixed(1)}%)</span>`;
+  box.innerHTML = `<div class="tm-wrap"><div class="tm-map" style="height:${mapH}px;${mob ? '' : `width:${Math.round(mapW)}px;flex:none`}">${rects.map(r => `<div class="tm-cell" title="${esc(r.s)}: ${tmMode === 'pl' ? (r.raw >= 0 ? '+' : '−') + fmt(Math.abs(r.raw)) : fmt(r.raw)} (${(r.pct ?? 0).toFixed(1)}%)" style="left:${r.x / mapW * 100}%;top:${r.y / mapH * 100}%;width:${r.w / mapW * 100}%;height:${r.h / mapH * 100}%;background:${r.c}">${lab(r)}</div>`).join('')}</div>
+    <ul class="tm-legend">${items.map(r => `<li>${tmMode === 'pl' ? '' : `<i style="background:${r.c}"></i>`}<b>${esc(r.s)}</b>${val(r)}</li>`).join('')}</ul></div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-tm]'); if (b) { tmMode = b.dataset.tm; renderTreemap(); } });
+let tmRz; addEventListener('resize', () => { clearTimeout(tmRz); tmRz = setTimeout(() => { if (activeMainTab === 'investment') renderTreemap(); }, 150); });
+
+/* Overview | Transactions switch for the Investment page */
+let invPane = 'over';
+function setInvPane(p) { invPane = p; $('#investView').dataset.pane = p; document.querySelectorAll('[data-invpane]').forEach(b => b.classList.toggle('on', b.dataset.invpane === p)); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-invpane]'); if (b) setInvPane(b.dataset.invpane); });
+setInvPane('over');
 
 /* trade modal (Buy / Sell) */
 let tradeEdit = null, tradeSide = 'buy';
@@ -3516,41 +3572,6 @@ function renderInvestmentCharts() {
       </div>
     `;
   }
-
-  // --- Chart 2: Capital vs Market Equity vs Total Value Bar Chart ---
-  const m = calcPortfolioMetrics(activePort);
-  show('ci2', true);
-  const labels2 = ['Net Capital', 'Market Equity', 'Total Value'];
-  const full2 = ['Net Capital Invested', 'Current Market Equity', 'Total Worth + Dividends'];
-  const data2 = [m.netInvestment, m.currentWorth, m.currentWorth + m.totalDividends];
-  const colors2 = ['#64748b', '#0ea5e9', '#10b981'];
-  
-  const c2 = prep('ci2', 200);
-  const ymax2 = Math.max(...data2, 1000);
-  const g2 = frame(c2, ymax2, labels2, '', 'PKR', 1, false);
-  const hits2 = [];
-  data2.forEach((v, i) => {
-    const bw = Math.min(42, g2.slot * 0.55);
-    const bx = g2.L + g2.slot * i + (g2.slot - bw) / 2;
-    const by = g2.Y(v);
-    const bh = g2.B - by;
-    c2.x.fillStyle = colors2[i];
-    if (c2.x.roundRect) {
-      c2.x.beginPath(); c2.x.roundRect(bx, by, bw, bh, [4, 4, 0, 0]); c2.x.fill();
-    } else {
-      c2.x.fillRect(bx, by, bw, bh);
-    }
-    hits2.push([bx, by, bw, bh, `${full2[i]}: ${fmt(v)}`]);
-  });
-  c2.cv._hit = (px, py) => {
-    const h = hits2.find(r => px >= r[0] && px <= r[0] + r[2] && py >= r[1] - 4 && py <= r[1] + r[3]);
-    return h && h[4];
-  };
-  legend('ci2', [
-    { label: 'Net Invested: ' + fmt(m.netInvestment), color: '#64748b' },
-    { label: 'Market Equity: ' + fmt(m.currentWorth), color: '#0ea5e9' },
-    { label: 'Total Profit: ' + fmt(m.totalProfit), color: '#10b981' }
-  ]);
 
   // --- Chart 3: Monthly Dividend Timeline ---
   const monthlyDivs = {};
