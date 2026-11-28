@@ -494,6 +494,21 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
       <!-- Generated dynamically: Total Investment, Current Equity, Total Dividends, Capital Inc, Total Profit -->
     </section>
 
+    <!-- Holdings: per-stock investment and capital gains -->
+    <section class="card" id="holdSec">
+      <div class="flex flex-wrap items-end justify-between gap-3 mb-3">
+        <div><h2 class="font-semibold">📊 Portfolio Holdings</h2><p class="text-xs text-slate-400" id="priceBar"></p></div>
+        <div class="flex gap-2"><button type="button" id="btnRefreshPrices" class="btn-s text-xs !py-1.5 !px-3">↻ Refresh prices</button><button type="button" id="btnAddHold" class="btn-p text-xs !py-1.5 !px-3">+ Holding</button></div>
+      </div>
+      <div id="holdBox"></div>
+    </section>
+
+    <!-- Dividends per stock -->
+    <section class="card" id="divStockSec">
+      <div class="mb-3"><h2 class="font-semibold">🎁 Dividends by Stock</h2><p class="text-xs text-slate-400">Total dividend received from each stock and its yield on the amount invested.</p></div>
+      <div id="divStockBox"></div>
+    </section>
+
     <!-- Visual Analytics & Charts Row -->
     <section class="grid lg:grid-cols-3 gap-4">
       <!-- Stock Dividend Contribution Donut -->
@@ -828,6 +843,19 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
       <button type="button" id="worthCancel" class="btn-s flex-1">Cancel</button>
       <button type="submit" class="btn-p flex-1">Update Worth</button>
     </div>
+  </form>
+</div>
+
+<div id="holdOvl" class="ovl closed fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center hidden">
+  <form id="holdForm" class="sheet closed bg-white dark:bg-slate-900 w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto p-5 space-y-4" novalidate>
+    <div class="flex items-center justify-between"><h3 id="holdTitle" class="font-semibold text-lg">Add holding</h3><button type="button" id="holdClose" class="btn-s !px-2.5 !py-1.5" aria-label="Close">✕</button></div>
+    <div><label class="lbl" for="hPort">Portfolio</label><select id="hPort" class="inp"></select></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl" for="hSym">Symbol *</label><input id="hSym" class="inp" list="hSymList" maxlength="12" placeholder="POL" autocomplete="off"><datalist id="hSymList"></datalist></div><div><label class="lbl" for="hName">Company (optional)</label><input id="hName" class="inp" maxlength="60" placeholder="Auto-filled"></div></div>
+    <div><label class="lbl" for="hShares">Shares *</label><input id="hShares" type="number" min="0" step="any" inputmode="decimal" class="inp" placeholder="0"></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl" for="hBuy">Buy price / share</label><input id="hBuy" type="number" min="0" step="any" inputmode="decimal" class="inp" placeholder="0.00"></div><div><label class="lbl" for="hCost">Total cost *</label><input id="hCost" type="number" min="0" step="any" inputmode="decimal" class="inp" placeholder="0"></div></div>
+    <p class="text-xs text-slate-400">Enter either buy price or total cost (incl. charges); the other fills in. Current price updates automatically.</p>
+    <p id="hErr" class="text-xs text-rose-500"></p>
+    <div class="flex gap-2 pt-1"><button type="button" id="holdCancel" class="btn-s flex-1">Cancel</button><button class="btn-p flex-1">Save</button></div>
   </form>
 </div>
 
@@ -2891,7 +2919,148 @@ function renderInvestments() {
 
   // 3. Render Tables
   renderInvestmentTables();
+  renderHoldings(); renderDivStocks(); refreshPrices(false);
 }
+
+/* ===== Holdings (per-stock capital gains) + per-stock dividends ===== */
+// Live prices: TradingView's public scanner (batch, browser-friendly) first; any symbol it lacks (e.g. REITs like DCR)
+// falls back to PSX's own company page read through r.jina.ai. Prices stay on this device only (not synced).
+let prices = load('finance_prices', {}); if (!prices || typeof prices !== 'object') prices = {};
+const priceState = { busy: false, ts: +load('finance_prices_ts', 0) || 0, err: '' };
+let hSort = { k: 'value', d: -1 }, dSort = { k: 'total', d: -1 };
+const portIds = () => Object.keys(investments.portfolios || {});
+const scopePorts = () => activePort === 'all' ? portIds().map(k => investments.portfolios[k]).filter(Boolean) : [investments.portfolios[activePort]].filter(Boolean);
+const allHoldingSyms = () => [...new Set(portIds().flatMap(k => (investments.portfolios[k].holdings || []).map(h => h.symbol)))];
+function scopeHoldings() {           // merged by symbol in "All", per portfolio otherwise
+  const m = {};
+  portIds().forEach(pk => {
+    if (activePort !== 'all' && pk !== activePort) return;
+    (investments.portfolios[pk].holdings || []).forEach(h => {
+      const r = m[h.symbol] || (m[h.symbol] = { symbol: h.symbol, name: h.name || '', shares: 0, cost: 0, ports: [], ids: [] });
+      r.shares += +h.shares || 0; r.cost += +h.cost || 0; if (!r.name && h.name) r.name = h.name;
+      r.ports.push(investments.portfolios[pk].name || pk); r.ids.push([pk, h.id]);
+    });
+  });
+  return Object.values(m).map(r => {
+    const p = prices[r.symbol], cur = p ? +p.c : null, value = cur != null ? cur * r.shares : null;
+    return { ...r, name: r.name || (p && p.n) || '', buy: r.shares ? r.cost / r.shares : 0, cur, value, chp: p ? +p.chp : null,
+      day: p && p.ch != null ? +p.ch * r.shares : null, pl: value != null ? value - r.cost : null, plp: value != null && r.cost ? (value - r.cost) / r.cost * 100 : null, stale: !p || Date.now() - p.ts > 36 * 36e5 };
+  });
+}
+const num = s => parseFloat(String(s).replace(/,/g, ''));
+async function refreshPrices(force) {
+  if (priceState.busy) { priceState.again = true; return; }
+  const syms = allHoldingSyms(); if (!syms.length) return;
+  if (!force && Date.now() - priceState.ts < 5 * 60e3 && syms.every(s => prices[s])) return;
+  priceState.busy = true; priceState.err = ''; renderPriceBar();
+  const now = Date.now(), got = new Set();
+  try {
+    const r = await fetch('https://scanner.tradingview.com/pakistan/scan', { method: 'POST', body: JSON.stringify({ symbols: { tickers: syms.map(s => 'PSX:' + s) }, columns: ['close', 'change', 'change_abs', 'description'] }) });
+    const j = await r.json();
+    (j.data || []).forEach(x => { const s = x.s.split(':')[1]; if (x.d[0] != null) { prices[s] = { c: x.d[0], chp: x.d[1], ch: x.d[2], n: x.d[3] || '', ts: now, src: 'TradingView' }; got.add(s); } });
+  } catch (e) { priceState.err = 'TradingView unreachable'; }
+  for (const s of syms.filter(x => !got.has(x))) {
+    try {
+      const t = await (await fetch('https://r.jina.ai/https://dps.psx.com.pk/company/' + encodeURIComponent(s))).text();
+      const m = t.match(/Rs\.([\d,.]+)\s+(-?[\d,.]+)\s+\((-?[\d.]+)%\)/);
+      if (m) { prices[s] = { c: num(m[1]), ch: num(m[2]), chp: +m[3], n: (prices[s] && prices[s].n) || '', ts: now, src: 'PSX' }; got.add(s); }
+    } catch (e) {}
+  }
+  const miss = syms.filter(x => !got.has(x)); if (miss.length) priceState.err = 'No price for ' + miss.join(', ') + (priceState.err ? ' · ' + priceState.err : '');
+  if (got.size) { priceState.ts = now; save('finance_prices', prices); save('finance_prices_ts', now); }
+  priceState.busy = false; renderHoldings(); renderDivStocks();
+  if (priceState.again) { priceState.again = false; refreshPrices(true); }
+}
+setInterval(() => { if (activeMainTab === 'investment' && !document.hidden) refreshPrices(false); }, 5 * 60e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && activeMainTab === 'investment') refreshPrices(false); });
+
+const plCell = (v, p) => v == null ? '<span class="text-slate-400">—</span>' : `<div class="${v >= 0 ? 'text-emerald-600' : 'text-rose-600'} font-semibold whitespace-nowrap">${v >= 0 ? '▲' : '▼'} ${fmt(Math.abs(v))}</div>${p == null ? '' : `<div class="text-xs ${v >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${p >= 0 ? '+' : ''}${p.toFixed(2)}%</div>`}`;
+const px = v => v == null ? '—' : (+v).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const sortBy = (arr, s) => arr.sort((a, b) => { const x = a[s.k], y = b[s.k]; if (typeof x === 'string' || typeof y === 'string') return s.d * String(x || '').localeCompare(String(y || '')); return s.d * ((x ?? -Infinity) - (y ?? -Infinity)); });
+const thS = (k, label, s, right, attr) => `<th class="${right ? 'text-right' : ''}" style="cursor:pointer;white-space:nowrap" ${attr}="${k}">${label} ${s.k === k ? (s.d > 0 ? '▲' : '▼') : '<span style="opacity:.35">⇅</span>'}</th>`;
+
+function renderPriceBar() {
+  const el = $('#priceBar'); if (!el) return;
+  const t = priceState.ts ? new Date(priceState.ts).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never';
+  el.innerHTML = `${priceState.busy ? '⏳ Updating prices…' : `Prices updated ${t}`} · TradingView, PSX fallback${priceState.err ? ` · <span class="text-rose-500">${esc(priceState.err)}</span>` : ''}`;
+}
+function renderHoldings() {
+  const box = $('#holdBox'); if (!box) return;
+  renderPriceBar();
+  const rows = sortBy(scopeHoldings(), hSort);
+  if (!rows.length) { box.innerHTML = `<div class="text-center py-8 text-slate-400"><div class="text-3xl mb-1">📊</div>No holdings yet. Add the stocks you own${activePort === 'all' ? ' (choose a portfolio)' : ''} to track value and capital gains.</div>`; return; }
+  const T = rows.reduce((t, r) => { t.cost += r.cost; if (r.value != null) { t.value += r.value; t.vcost += r.cost; } if (r.day != null) t.day += r.day; return t; }, { cost: 0, value: 0, vcost: 0, day: 0 });
+  const tpl = T.value - T.vcost, prevVal = T.value - T.day;
+  box.innerHTML = `<div class="inv-table-wrap" style="max-height:none"><table class="inv-table" style="min-width:860px"><thead><tr>
+    ${thS('symbol', 'Symbol', hSort, 0, 'data-hs')}${thS('shares', 'Shares', hSort, 1, 'data-hs')}${thS('buy', 'Buy Price', hSort, 1, 'data-hs')}${thS('cost', 'Total Cost', hSort, 1, 'data-hs')}${thS('cur', 'Current Price', hSort, 1, 'data-hs')}${thS('value', 'Value', hSort, 1, 'data-hs')}${thS('day', 'Daily P&amp;L', hSort, 1, 'data-hs')}${thS('pl', 'Total P&amp;L', hSort, 1, 'data-hs')}<th></th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td style="min-width:14rem"><div class="flex items-center gap-2"><span style="flex:none;width:1.9rem;height:1.9rem;border-radius:50%;display:inline-grid;place-items:center;font-size:.7rem;font-weight:700;color:#fff;background:${getTickerColor(r.symbol)}">${esc(r.symbol[0] || '?')}</span><div style="min-width:0"><div class="font-semibold">${esc(r.symbol)}</div><div class="text-xs text-slate-400" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:15rem">${esc(r.name)}${activePort === 'all' && r.ports.length ? ' · ' + esc([...new Set(r.ports)].join(', ')) : ''}</div></div></div></td>
+      <td class="text-right">${(+r.shares).toLocaleString('en-US')}</td><td class="text-right text-slate-500">${px(r.buy)}</td><td class="text-right text-slate-500 whitespace-nowrap">${fmt(r.cost)}</td>
+      <td class="text-right whitespace-nowrap">${px(r.cur)}${r.cur != null && r.stale ? ' <span title="Price older than a day" class="text-amber-500">•</span>' : ''}</td><td class="text-right font-semibold whitespace-nowrap">${r.value == null ? '—' : fmt(r.value)}</td>
+      <td class="text-right">${plCell(r.day, r.chp)}</td><td class="text-right">${plCell(r.pl, r.plp)}</td>
+      <td class="text-right whitespace-nowrap">${activePort === 'all' && r.ids.length > 1 ? '<span class="text-xs text-slate-400">open a portfolio to edit</span>' : `<button class="mini" data-hed="${esc(r.ids[0][0])}|${esc(r.ids[0][1])}">Edit</button> <button class="mini danger" data-hdl="${esc(r.ids[0][0])}|${esc(r.ids[0][1])}">Delete</button>`}</td></tr>`).join('')}
+    </tbody><tfoot><tr style="font-weight:700"><td>Total (${rows.length})</td><td></td><td></td><td class="text-right whitespace-nowrap">${fmt(T.cost)}</td><td></td><td class="text-right whitespace-nowrap">${fmt(T.value)}</td><td class="text-right">${plCell(T.day, prevVal ? T.day / prevVal * 100 : null)}</td><td class="text-right">${plCell(tpl, T.vcost ? tpl / T.vcost * 100 : null)}</td><td></td></tr></tfoot></table></div>`;
+}
+function renderDivStocks() {
+  const box = $('#divStockBox'); if (!box) return;
+  const cost = {}; scopeHoldings().forEach(h => cost[h.symbol] = h.cost);
+  const g = {};
+  scopePorts().forEach(p => (p.dividends || []).forEach(d => { const s = (d.symbol || 'Others').toUpperCase(); const r = g[s] || (g[s] = { symbol: s, total: 0, count: 0, last: '' }); r.total += +d.amount || 0; r.count++; if (String(d.date) > r.last) r.last = String(d.date); }));
+  const rows = sortBy(Object.values(g).map(r => ({ ...r, cost: cost[r.symbol] || 0, pct: cost[r.symbol] ? r.total / cost[r.symbol] * 100 : null })), dSort);
+  if (!rows.length) { box.innerHTML = '<div class="text-center py-8 text-slate-400"><div class="text-3xl mb-1">🎁</div>No dividends recorded yet.</div>'; return; }
+  const tot = rows.reduce((a, r) => a + r.total, 0), tc = rows.reduce((a, r) => a + (r.pct != null ? r.cost : 0), 0), td = rows.reduce((a, r) => a + (r.pct != null ? r.total : 0), 0);
+  box.innerHTML = `<div class="inv-table-wrap" style="max-height:none"><table class="inv-table" style="min-width:560px"><thead><tr>${thS('symbol', 'Stock', dSort, 0, 'data-ds')}${thS('total', 'Total Dividend', dSort, 1, 'data-ds')}${thS('count', 'Payouts', dSort, 1, 'data-ds')}${thS('cost', 'Investment', dSort, 1, 'data-ds')}${thS('pct', 'Dividend % of Investment', dSort, 1, 'data-ds')}</tr></thead><tbody>
+    ${rows.map(r => `<tr><td><span class="pill text-white" style="background:${getTickerColor(r.symbol)}">${esc(r.symbol)}</span><div class="text-xs text-slate-400 mt-0.5">last ${esc(r.last)}</div></td><td class="text-right font-semibold text-emerald-600 whitespace-nowrap">${fmt(r.total)}</td><td class="text-right">${r.count}</td><td class="text-right text-slate-500 whitespace-nowrap">${r.cost ? fmt(r.cost) : '—'}</td><td class="text-right">${r.pct == null ? '<span class="text-xs text-slate-400">not held now</span>' : `<b>${r.pct.toFixed(2)}%</b><div style="height:4px;border-radius:9px;background:rgba(100,116,139,.2);margin-top:4px"><div style="height:4px;border-radius:9px;width:${Math.min(100, r.pct * 4)}%;background:#10b981"></div></div>`}</td></tr>`).join('')}
+    </tbody><tfoot><tr style="font-weight:700"><td>Total</td><td class="text-right whitespace-nowrap text-emerald-600">${fmt(tot)}</td><td class="text-right">${rows.reduce((a, r) => a + r.count, 0)}</td><td class="text-right whitespace-nowrap">${tc ? fmt(tc) : '—'}</td><td class="text-right">${tc ? (td / tc * 100).toFixed(2) + '%' : '—'}</td></tr></tfoot></table></div>
+    <p class="text-xs text-slate-400 mt-2">Dividend % = total dividends received from a stock ÷ its investment (total cost of current holding).</p>`;
+}
+$('#holdBox').onclick = async e => {
+  const th = e.target.closest('[data-hs]'); if (th) { const k = th.dataset.hs; hSort = { k, d: hSort.k === k ? -hSort.d : (k === 'symbol' ? 1 : -1) }; return renderHoldings(); }
+  const ed = e.target.closest('[data-hed]'), dl = e.target.closest('[data-hdl]');
+  if (ed) { const [pk, id] = ed.dataset.hed.split('|'); openHold(pk, (investments.portfolios[pk].holdings || []).find(h => h.id === id)); }
+  if (dl) {
+    const [pk, id] = dl.dataset.hdl.split('|'), P = investments.portfolios[pk], i = (P.holdings || []).findIndex(h => h.id === id); if (i < 0) return;
+    const h = P.holdings[i];
+    if (!(await confirmYes('Delete holding?', `${h.symbol} · ${(+h.shares).toLocaleString('en-US')} shares in ${P.name || pk}`))) return;
+    P.holdings.splice(i, 1); persist(); renderInvestments();
+    toast('Holding deleted', null, { label: 'Undo', fn: () => { P.holdings.splice(i, 0, h); persist(); renderInvestments(); } });
+  }
+};
+$('#divStockBox').onclick = e => { const th = e.target.closest('[data-ds]'); if (th) { const k = th.dataset.ds; dSort = { k, d: dSort.k === k ? -dSort.d : (k === 'symbol' ? 1 : -1) }; renderDivStocks(); } };
+$('#btnRefreshPrices').onclick = () => refreshPrices(true);
+$('#btnAddHold').onclick = () => openHold(activePort === 'all' ? portIds()[0] : activePort);
+
+let holdEdit = null;
+function openHold(pk, h) {
+  holdEdit = h ? { pk, id: h.id } : null;
+  $('#holdTitle').textContent = h ? 'Edit holding' : 'Add holding';
+  $('#hPort').innerHTML = portIds().map(k => `<option value="${esc(k)}">${esc(investments.portfolios[k].name || k)}</option>`).join(''); $('#hPort').value = pk;
+  $('#hSymList').innerHTML = [...new Set([...POPULAR_TICKERS, ...allHoldingSyms()])].map(s => `<option value="${esc(s)}">`).join('');
+  $('#hSym').value = h ? h.symbol : ''; $('#hName').value = h ? h.name || '' : ''; $('#hShares').value = h ? h.shares : ''; $('#hCost').value = h ? +(+h.cost).toFixed(2) : '';
+  $('#hBuy').value = h && h.shares ? +(h.cost / h.shares).toFixed(4) : ''; $('#hErr').textContent = '';
+  const o = $('#holdOvl'); o.classList.remove('hidden'); requestAnimationFrame(() => { o.classList.remove('closed'); $('#holdForm').classList.remove('closed'); }); setTimeout(() => $('#hSym').focus(), 260);
+}
+function closeHold() { const o = $('#holdOvl'); o.classList.add('closed'); $('#holdForm').classList.add('closed'); setTimeout(() => o.classList.add('hidden'), 250); }
+$('#holdClose').onclick = $('#holdCancel').onclick = closeHold;
+$('#holdOvl').addEventListener('mousedown', e => { if (e.target.id === 'holdOvl') closeHold(); });
+$('#hSym').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9.]/g, ''); };
+$('#hBuy').oninput = () => { const s = +$('#hShares').value, b = +$('#hBuy').value; if (s && b) $('#hCost').value = +(s * b).toFixed(2); };
+$('#hCost').oninput = () => { const s = +$('#hShares').value, c = +$('#hCost').value; if (s && c) $('#hBuy').value = +(c / s).toFixed(4); };
+$('#hShares').oninput = () => { const s = +$('#hShares').value, b = +$('#hBuy').value; if (s && b) $('#hCost').value = +(s * b).toFixed(2); };
+$('#holdForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const pk = $('#hPort').value, sym = $('#hSym').value.trim().toUpperCase(), shares = parseFloat($('#hShares').value), cost = parseFloat($('#hCost').value);
+  if (!sym) return $('#hErr').textContent = 'Enter the stock symbol (e.g. POL)';
+  if (!(shares > 0)) return $('#hErr').textContent = 'Enter the number of shares';
+  if (!(cost > 0)) return $('#hErr').textContent = 'Enter the buy price or total cost';
+  const P = investments.portfolios[pk]; if (!P.holdings) P.holdings = [];
+  if (holdEdit && holdEdit.pk !== pk) { const O = investments.portfolios[holdEdit.pk]; O.holdings = (O.holdings || []).filter(x => x.id !== holdEdit.id); }
+  const dup = P.holdings.find(x => x.symbol === sym && (!holdEdit || x.id !== holdEdit.id));
+  if (dup) return $('#hErr').textContent = `${sym} is already in this portfolio. Edit that row instead.`;
+  const rec = { id: holdEdit ? holdEdit.id : uid(), symbol: sym, name: $('#hName').value.trim(), shares, cost };
+  const i = P.holdings.findIndex(x => x.id === rec.id); i >= 0 ? P.holdings[i] = rec : P.holdings.push(rec);
+  persist(); closeHold(); renderInvestments(); toast(holdEdit ? 'Holding updated' : 'Holding added'); refreshPrices(true);
+});
+
 
 function donutWithCallouts(id, labels, vals, colors) {
   const c = prep(id, 0), { x, w, h, t } = c;
