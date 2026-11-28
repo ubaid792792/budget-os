@@ -271,6 +271,36 @@ table{border-collapse:collapse}ul{list-style:none}summary{list-style:revert}
 }
 
 /* ===== Investment & Portfolio Styling ===== */
+.hd-av{flex:none;width:2rem;height:2rem;border-radius:50%;display:inline-grid;place-items:center;font-size:.72rem;font-weight:700;color:#fff}
+.hd-sub{font-size:.72rem;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:15rem}
+.hd-sum{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.75rem}
+.hd-sum>div{flex:1 1 9rem;border:1px solid #e2e8f0;border-radius:.75rem;padding:.5rem .7rem;display:flex;flex-direction:column;gap:.1rem;font-size:.85rem;min-width:0}
+.hd-sum span:first-child{font-size:.68rem;color:#64748b;text-transform:uppercase;letter-spacing:.03em}
+.dark .hd-sum>div{border-color:#1e293b}
+.hd-card{border:1px solid #e2e8f0;border-radius:.9rem;padding:.75rem;margin-bottom:.6rem}
+.dark .hd-card{border-color:#1e293b}
+.hd-top{display:flex;align-items:center;gap:.6rem}
+.hd-id{flex:1;min-width:0}.hd-id .hd-sub{max-width:100%}
+.hd-val{text-align:right;font-size:.85rem;display:flex;flex-direction:column;align-items:flex-end;gap:.1rem}
+.hd-grid{display:grid;grid-template-columns:1fr 1fr;gap:.45rem .75rem;margin-top:.6rem;font-size:.82rem}
+.hd-grid span:first-child{display:block;font-size:.66rem;color:#64748b;text-transform:uppercase;letter-spacing:.03em}
+.hd-grid .col-span-2{grid-column:span 2}
+.hd-acts{display:flex;gap:.4rem;justify-content:flex-end;margin-top:.6rem}
+.hd-pills{display:flex;gap:.35rem;overflow-x:auto;scrollbar-width:none}.hd-pills::-webkit-scrollbar{display:none}
+.hd-pill{padding:.3rem .8rem;border-radius:999px;font-size:.75rem;font-weight:600;border:1px solid #e2e8f0;color:#64748b;white-space:nowrap}
+.dark .hd-pill{border-color:#334155;color:#94a3b8}
+.hd-pill.on{background:#10b981;border-color:#10b981;color:#fff}
+.hd-sort{font-size:.75rem;color:#64748b;display:inline-flex;align-items:center;gap:.35rem}
+.hd-sort select{border:1px solid #e2e8f0;border-radius:.5rem;padding:.25rem .4rem;background:transparent;color:inherit}
+.dark .hd-sort select{border-color:#334155}
+#newBtnD.hidden,#newInvestBtnD.hidden{display:none!important}
+@media (max-width:639px){#newInvestBtnD{display:none!important}}
+@media (max-width:479px){header .max-w-6xl>.flex:first-child{display:none}header .nav-btn{padding:.35rem .6rem}}
+#investView .grid>*{min-width:0}
+#investView .cvscroll{max-width:100%}
+@media (max-width:639px){#investView .card{padding:.85rem}#invCol>.flex,#invCol>.flex>.flex,#divCol>.flex,#divCol>.flex>.flex{flex-wrap:wrap}#invSearch,#divSearch{width:100%!important}}
+.hd-sum .whitespace-nowrap{white-space:normal}
+.hd-bar{height:4px;border-radius:9px;background:rgba(100,116,139,.2);margin-top:4px;min-width:5rem}.hd-bar i{display:block;height:4px;border-radius:9px;background:#10b981}
 header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); padding-bottom: 0.375rem; }
 .main-nav { display: inline-flex; align-items: center; gap: .25rem; padding: .25rem; border-radius: .75rem; background: #f1f5f9; border: 1px solid #e2e8f0; margin: .125rem 0; flex-shrink: 0; }
 .dark .main-nav { background: #0f172a; border-color: #1e293b; }
@@ -338,7 +368,7 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
       </div>
       <button id="themeBtn" class="btn-s !px-2.5" aria-label="Toggle dark mode">🌙</button>
       <button id="newBtnD" class="btn-p hidden sm:inline-flex">+ New Entry</button>
-      <button id="newInvestBtnD" class="btn-p hidden !bg-emerald-600 sm:hidden">+ Action</button>
+      <button id="newInvestBtnD" class="btn-p hidden !bg-emerald-600">+ Action</button>
     </div>
   </div>
   <button id="syncBar" type="button" class="syncbar" data-st="none"><i></i><span id="syncTxt"></span></button>
@@ -496,16 +526,22 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
 
     <!-- Holdings: per-stock investment and capital gains -->
     <section class="card" id="holdSec">
-      <div class="flex flex-wrap items-end justify-between gap-3 mb-3">
-        <div><h2 class="font-semibold">📊 Portfolio Holdings</h2><p class="text-xs text-slate-400" id="priceBar"></p></div>
-        <div class="flex gap-2"><button type="button" id="btnRefreshPrices" class="btn-s text-xs !py-1.5 !px-3">↻ Refresh prices</button><button type="button" id="btnAddHold" class="btn-p text-xs !py-1.5 !px-3">+ Holding</button></div>
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+        <div style="min-width:0"><h2 class="font-semibold">📊 Portfolio Holdings</h2><p class="text-xs text-slate-400" id="priceBar"></p></div>
+        <div class="flex flex-wrap gap-2"><button type="button" id="btnRefreshPrices" class="btn-s text-xs !py-1.5 !px-3">↻ Prices</button><button type="button" id="btnAddTrade" class="btn-p text-xs !py-1.5 !px-3">+ Buy / Sell</button></div>
       </div>
+      <div id="holdPills" class="mb-3"></div>
       <div id="holdBox"></div>
+      <details class="mt-3" id="tradeWrap"><summary class="text-sm font-medium text-emerald-600 cursor-pointer">Trades &amp; opening positions (<span id="tradeCount">0</span>)</summary>
+        <div class="flex flex-wrap justify-end gap-2 mt-2"><button type="button" id="btnImportHold" class="mini">⬆ Import broker CSV</button><input type="file" id="holdCsv" accept=".csv,text/csv" class="hidden"> <button type="button" id="btnAddHold" class="mini">+ Opening position (shares held before you started recording)</button></div>
+        <ul id="tradeList" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm mt-1"></ul>
+      </details>
     </section>
 
     <!-- Dividends per stock -->
     <section class="card" id="divStockSec">
-      <div class="mb-3"><h2 class="font-semibold">🎁 Dividends by Stock</h2><p class="text-xs text-slate-400">Total dividend received from each stock and its yield on the amount invested.</p></div>
+      <div class="mb-3"><h2 class="font-semibold">🎁 Dividends by Stock</h2><p class="text-xs text-slate-400" id="divBase"></p></div>
+      <div id="divPills" class="mb-3"></div>
       <div id="divStockBox"></div>
     </section>
 
@@ -846,9 +882,23 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
   </form>
 </div>
 
+<div id="tradeOvl" class="ovl closed fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center hidden">
+  <form id="tradeForm" class="sheet closed bg-white dark:bg-slate-900 w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto p-5 space-y-4" novalidate>
+    <div class="flex items-center justify-between"><h3 id="tradeTitle" class="font-semibold text-lg">Record a trade</h3><button type="button" id="tradeClose" class="btn-s !px-2.5 !py-1.5" aria-label="Close">✕</button></div>
+    <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl" id="tSide"><button type="button" data-s="buy" class="seg rounded-lg py-2 text-sm font-medium">Buy</button><button type="button" data-s="sell" class="seg rounded-lg py-2 text-sm font-medium">Sell</button></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl" for="tPort">Portfolio</label><select id="tPort" class="inp"></select></div><div><label class="lbl" for="tDate">Date</label><input id="tDate" type="date" class="inp"></div></div>
+    <div><label class="lbl" for="tSym">Symbol *</label><input id="tSym" class="inp" list="tSymList" maxlength="12" placeholder="POL" autocomplete="off" autocapitalize="characters"><datalist id="tSymList"></datalist></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl" for="tShares">Shares *</label><input id="tShares" type="number" min="0" step="any" inputmode="decimal" class="inp" placeholder="0"></div><div><label class="lbl" for="tPrice">Price / share *</label><input id="tPrice" type="number" min="0" step="any" inputmode="decimal" class="inp" placeholder="0.00"></div></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl" for="tCharges">Charges (optional)</label><input id="tCharges" type="number" min="0" step="any" inputmode="decimal" class="inp" placeholder="Brokerage, CVT…"></div><div><label class="lbl" for="tNote">Note</label><input id="tNote" class="inp" maxlength="80" placeholder="Optional"></div></div>
+    <p id="tHint" class="text-xs text-slate-500"></p>
+    <p id="tErr" class="text-xs text-rose-500"></p>
+    <div class="flex gap-2 pt-1"><button type="button" id="tradeCancel" class="btn-s flex-1">Cancel</button><button class="btn-p flex-1">Save</button></div>
+  </form>
+</div>
+
 <div id="holdOvl" class="ovl closed fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center hidden">
   <form id="holdForm" class="sheet closed bg-white dark:bg-slate-900 w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto p-5 space-y-4" novalidate>
-    <div class="flex items-center justify-between"><h3 id="holdTitle" class="font-semibold text-lg">Add holding</h3><button type="button" id="holdClose" class="btn-s !px-2.5 !py-1.5" aria-label="Close">✕</button></div>
+    <div class="flex items-center justify-between"><h3 id="holdTitle" class="font-semibold text-lg">Add opening position</h3><button type="button" id="holdClose" class="btn-s !px-2.5 !py-1.5" aria-label="Close">✕</button></div>
     <div><label class="lbl" for="hPort">Portfolio</label><select id="hPort" class="inp"></select></div>
     <div class="grid grid-cols-2 gap-3"><div><label class="lbl" for="hSym">Symbol *</label><input id="hSym" class="inp" list="hSymList" maxlength="12" placeholder="POL" autocomplete="off"><datalist id="hSymList"></datalist></div><div><label class="lbl" for="hName">Company (optional)</label><input id="hName" class="inp" maxlength="60" placeholder="Auto-filled"></div></div>
     <div><label class="lbl" for="hShares">Shares *</label><input id="hShares" type="number" min="0" step="any" inputmode="decimal" class="inp" placeholder="0"></div>
@@ -2923,27 +2973,42 @@ function renderInvestments() {
 }
 
 /* ===== Holdings (per-stock capital gains) + per-stock dividends ===== */
-// Live prices: TradingView's public scanner (batch, browser-friendly) first; any symbol it lacks (e.g. REITs like DCR)
-// falls back to PSX's own company page read through r.jina.ai. Prices stay on this device only (not synced).
+// Holdings are worked out from each portfolio's opening positions (portfolio.holdings) plus its Buy/Sell trades
+// (portfolio.trades), average-cost method. Live prices: TradingView's public scanner (batch, browser-friendly) first;
+// symbols it lacks (e.g. REITs like DCR) fall back to PSX's company page via r.jina.ai. Prices stay on this device.
 let prices = load('finance_prices', {}); if (!prices || typeof prices !== 'object') prices = {};
-const priceState = { busy: false, ts: +load('finance_prices_ts', 0) || 0, err: '' };
+const priceState = { busy: false, again: false, ts: +load('finance_prices_ts', 0) || 0, err: '' };
 let hSort = { k: 'value', d: -1 }, dSort = { k: 'total', d: -1 };
+const isMobile = () => matchMedia('(max-width: 639px)').matches;
 const portIds = () => Object.keys(investments.portfolios || {});
-const scopePorts = () => activePort === 'all' ? portIds().map(k => investments.portfolios[k]).filter(Boolean) : [investments.portfolios[activePort]].filter(Boolean);
-const allHoldingSyms = () => [...new Set(portIds().flatMap(k => (investments.portfolios[k].holdings || []).map(h => h.symbol)))];
-function scopeHoldings() {           // merged by symbol in "All", per portfolio otherwise
-  const m = {};
-  portIds().forEach(pk => {
-    if (activePort !== 'all' && pk !== activePort) return;
-    (investments.portfolios[pk].holdings || []).forEach(h => {
-      const r = m[h.symbol] || (m[h.symbol] = { symbol: h.symbol, name: h.name || '', shares: 0, cost: 0, ports: [], ids: [] });
-      r.shares += +h.shares || 0; r.cost += +h.cost || 0; if (!r.name && h.name) r.name = h.name;
-      r.ports.push(investments.portfolios[pk].name || pk); r.ids.push([pk, h.id]);
-    });
+const portName = k => (investments.portfolios[k] && investments.portfolios[k].name) || k;
+const scopeIds = () => activePort === 'all' ? portIds() : [activePort].filter(k => investments.portfolios[k]);
+const scopePorts = () => scopeIds().map(k => investments.portfolios[k]);
+function positions(pk) {
+  const P = investments.portfolios[pk], m = {};
+  const get = s => m[s] || (m[s] = { symbol: s, name: '', shares: 0, cost: 0, invested: 0, realized: 0 });
+  (P.holdings || []).forEach(h => { const r = get(h.symbol); r.shares += +h.shares || 0; r.cost += +h.cost || 0; r.invested += +h.cost || 0; r.realized += +h.realized || 0; if (h.name) r.name = h.name; });
+  (P.trades || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach(t => {
+    const r = get(t.symbol), sh = +t.shares || 0, pr = +t.price || 0, ch = +t.charges || 0;
+    if (t.side === 'buy') { r.shares += sh; r.cost += sh * pr + ch; r.invested += sh * pr + ch; }
+    else { const avg = r.shares ? r.cost / r.shares : 0, q = Math.min(sh, r.shares); r.cost -= avg * q; r.shares -= q; r.realized += q * pr - ch - avg * q; }
   });
-  return Object.values(m).map(r => {
+  return m;
+}
+const allHoldingSyms = () => [...new Set(portIds().flatMap(k => Object.values(positions(k)).filter(r => r.shares > 1e-9).map(r => r.symbol)))];
+function scopeStocks() {   // every stock ever held in scope (incl. sold), merged by symbol
+  const m = {};
+  scopeIds().forEach(pk => Object.values(positions(pk)).forEach(p => {
+    const r = m[p.symbol] || (m[p.symbol] = { symbol: p.symbol, name: '', shares: 0, cost: 0, invested: 0, realized: 0, ports: [] });
+    r.shares += p.shares; r.cost += p.cost; r.invested += p.invested; r.realized += p.realized; if (!r.name && p.name) r.name = p.name;
+    if (p.shares > 1e-9) r.ports.push(pk);
+  }));
+  return Object.values(m);
+}
+function scopeHoldings() {
+  return scopeStocks().filter(r => r.shares > 1e-9).map(r => {
     const p = prices[r.symbol], cur = p ? +p.c : null, value = cur != null ? cur * r.shares : null;
-    return { ...r, name: r.name || (p && p.n) || '', buy: r.shares ? r.cost / r.shares : 0, cur, value, chp: p ? +p.chp : null,
+    return { ...r, name: r.name || (p && p.n) || '', buy: r.cost / r.shares, cur, value, chp: p ? +p.chp : null,
       day: p && p.ch != null ? +p.ch * r.shares : null, pl: value != null ? value - r.cost : null, plp: value != null && r.cost ? (value - r.cost) / r.cost * 100 : null, stale: !p || Date.now() - p.ts > 36 * 36e5 };
   });
 }
@@ -2973,79 +3038,194 @@ async function refreshPrices(force) {
 }
 setInterval(() => { if (activeMainTab === 'investment' && !document.hidden) refreshPrices(false); }, 5 * 60e3);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && activeMainTab === 'investment') refreshPrices(false); });
+let hdMq = isMobile(); addEventListener('resize', () => { if (isMobile() !== hdMq) { hdMq = isMobile(); if (activeMainTab === 'investment') { renderHoldings(); renderDivStocks(); } } });
 
-const plCell = (v, p) => v == null ? '<span class="text-slate-400">—</span>' : `<div class="${v >= 0 ? 'text-emerald-600' : 'text-rose-600'} font-semibold whitespace-nowrap">${v >= 0 ? '▲' : '▼'} ${fmt(Math.abs(v))}</div>${p == null ? '' : `<div class="text-xs ${v >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${p >= 0 ? '+' : ''}${p.toFixed(2)}%</div>`}`;
+const upDn = v => v >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+const plCell = (v, p) => v == null ? '<span class="text-slate-400">—</span>' : `<div class="${upDn(v)} font-semibold whitespace-nowrap">${v >= 0 ? '▲' : '▼'} ${fmt(Math.abs(v))}</div>${p == null ? '' : `<div class="text-xs ${upDn(v)}">${p >= 0 ? '+' : ''}${p.toFixed(2)}%</div>`}`;
+const plInline = (v, p) => v == null ? '<span class="text-slate-400">—</span>' : `<span class="${upDn(v)} font-semibold whitespace-nowrap">${v >= 0 ? '▲' : '▼'} ${fmt(Math.abs(v))}${p == null ? '' : ` <span class="text-xs">(${p >= 0 ? '+' : ''}${p.toFixed(2)}%)</span>`}</span>`;
 const px = v => v == null ? '—' : (+v).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const avatar = s => `<span class="hd-av" style="background:${getTickerColor(s)}">${esc(s[0] || '?')}</span>`;
 const sortBy = (arr, s) => arr.sort((a, b) => { const x = a[s.k], y = b[s.k]; if (typeof x === 'string' || typeof y === 'string') return s.d * String(x || '').localeCompare(String(y || '')); return s.d * ((x ?? -Infinity) - (y ?? -Infinity)); });
 const thS = (k, label, s, right, attr) => `<th class="${right ? 'text-right' : ''}" style="cursor:pointer;white-space:nowrap" ${attr}="${k}">${label} ${s.k === k ? (s.d > 0 ? '▲' : '▼') : '<span style="opacity:.35">⇅</span>'}</th>`;
+const sortSel = (opts, s, attr) => `<label class="hd-sort">Sort <select ${attr}>${opts.map(([k, l]) => `<option value="${k}" ${s.k === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+const portPills = () => `<div class="hd-pills">${[['all', 'All']].concat(portIds().map(k => [k, portName(k)])).map(([k, l]) => `<button type="button" class="hd-pill ${activePort === k ? 'on' : ''}" data-selport="${esc(k)}">${esc(l)}</button>`).join('')}</div>`;
 
 function renderPriceBar() {
   const el = $('#priceBar'); if (!el) return;
-  const t = priceState.ts ? new Date(priceState.ts).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never';
+  const t = priceState.ts ? new Date(priceState.ts).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'not yet';
   el.innerHTML = `${priceState.busy ? '⏳ Updating prices…' : `Prices updated ${t}`} · TradingView, PSX fallback${priceState.err ? ` · <span class="text-rose-500">${esc(priceState.err)}</span>` : ''}`;
 }
 function renderHoldings() {
   const box = $('#holdBox'); if (!box) return;
-  renderPriceBar();
-  const rows = sortBy(scopeHoldings(), hSort);
-  if (!rows.length) { box.innerHTML = `<div class="text-center py-8 text-slate-400"><div class="text-3xl mb-1">📊</div>No holdings yet. Add the stocks you own${activePort === 'all' ? ' (choose a portfolio)' : ''} to track value and capital gains.</div>`; return; }
+  renderPriceBar(); $('#holdPills').innerHTML = portPills();
+  const rows = sortBy(scopeHoldings(), hSort), realized = scopeStocks().reduce((a, r) => a + r.realized, 0);
+  renderTradeList();
+  if (!rows.length) { box.innerHTML = `<div class="text-center py-8 text-slate-400"><div class="text-3xl mb-1">📊</div>No holdings in ${activePort === 'all' ? 'any portfolio' : esc(portName(activePort))} yet.<br>Tap <b>+ Buy / Sell</b> to record the shares you bought; holdings, value and gains are worked out automatically.</div>`; return; }
   const T = rows.reduce((t, r) => { t.cost += r.cost; if (r.value != null) { t.value += r.value; t.vcost += r.cost; } if (r.day != null) t.day += r.day; return t; }, { cost: 0, value: 0, vcost: 0, day: 0 });
-  const tpl = T.value - T.vcost, prevVal = T.value - T.day;
-  box.innerHTML = `<div class="inv-table-wrap" style="max-height:none"><table class="inv-table" style="min-width:860px"><thead><tr>
+  const tpl = T.value - T.vcost, prevVal = T.value - T.day, dayP = prevVal ? T.day / prevVal * 100 : null, tplP = T.vcost ? tpl / T.vcost * 100 : null;
+  const sub = r => esc(r.name) + (activePort === 'all' ? ` · ${esc(r.ports.map(portName).join(', '))}` : '');
+  const acts = r => `<button class="mini" data-trade="buy|${esc(r.symbol)}">Buy</button> <button class="mini" data-trade="sell|${esc(r.symbol)}">Sell</button>`;
+  const summary = `<div class="hd-sum"><div><span>Total cost</span><b>${fmt(T.cost)}</b></div><div><span>Market value</span><b>${fmt(T.value)}</b></div><div><span>Today</span>${plInline(T.day, dayP)}</div><div><span>Capital gain</span>${plInline(tpl, tplP)}</div>${Math.abs(realized) > 0.5 ? `<div><span>Realised (sold)</span>${plInline(realized, null)}</div>` : ''}</div>`;
+  if (isMobile()) {
+    box.innerHTML = summary + `<div class="flex justify-end mb-2">${sortSel([['value', 'Value'], ['pl', 'Total P&L'], ['plp', 'Total P&L %'], ['day', 'Daily P&L'], ['cost', 'Total cost'], ['symbol', 'Symbol']], hSort, 'data-hsort')}</div>` +
+      rows.map(r => `<div class="hd-card"><div class="hd-top">${avatar(r.symbol)}<div class="hd-id"><div class="font-semibold">${esc(r.symbol)}</div><div class="hd-sub">${sub(r)}</div></div><div class="hd-val"><div class="font-semibold">${r.value == null ? '—' : fmt(r.value)}</div>${plInline(r.pl, r.plp)}</div></div>
+        <div class="hd-grid"><div><span>Shares</span>${(+r.shares).toLocaleString('en-US')}</div><div><span>Buy price</span>${px(r.buy)}</div><div><span>Current</span>${px(r.cur)}${r.cur != null && r.stale ? ' <span class="text-amber-500">•</span>' : ''}</div><div><span>Total cost</span>${fmt(r.cost)}</div><div class="col-span-2"><span>Today</span>${plInline(r.day, r.chp)}</div></div>
+        <div class="hd-acts">${acts(r)}</div></div>`).join('');
+    return;
+  }
+  box.innerHTML = summary + `<div class="inv-table-wrap" style="max-height:none"><table class="inv-table" style="min-width:900px"><thead><tr>
     ${thS('symbol', 'Symbol', hSort, 0, 'data-hs')}${thS('shares', 'Shares', hSort, 1, 'data-hs')}${thS('buy', 'Buy Price', hSort, 1, 'data-hs')}${thS('cost', 'Total Cost', hSort, 1, 'data-hs')}${thS('cur', 'Current Price', hSort, 1, 'data-hs')}${thS('value', 'Value', hSort, 1, 'data-hs')}${thS('day', 'Daily P&amp;L', hSort, 1, 'data-hs')}${thS('pl', 'Total P&amp;L', hSort, 1, 'data-hs')}<th></th></tr></thead><tbody>
-    ${rows.map(r => `<tr><td style="min-width:14rem"><div class="flex items-center gap-2"><span style="flex:none;width:1.9rem;height:1.9rem;border-radius:50%;display:inline-grid;place-items:center;font-size:.7rem;font-weight:700;color:#fff;background:${getTickerColor(r.symbol)}">${esc(r.symbol[0] || '?')}</span><div style="min-width:0"><div class="font-semibold">${esc(r.symbol)}</div><div class="text-xs text-slate-400" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:15rem">${esc(r.name)}${activePort === 'all' && r.ports.length ? ' · ' + esc([...new Set(r.ports)].join(', ')) : ''}</div></div></div></td>
+    ${rows.map(r => `<tr><td style="min-width:14rem"><div class="flex items-center gap-2">${avatar(r.symbol)}<div style="min-width:0"><div class="font-semibold">${esc(r.symbol)}</div><div class="hd-sub">${sub(r)}</div></div></div></td>
       <td class="text-right">${(+r.shares).toLocaleString('en-US')}</td><td class="text-right text-slate-500">${px(r.buy)}</td><td class="text-right text-slate-500 whitespace-nowrap">${fmt(r.cost)}</td>
       <td class="text-right whitespace-nowrap">${px(r.cur)}${r.cur != null && r.stale ? ' <span title="Price older than a day" class="text-amber-500">•</span>' : ''}</td><td class="text-right font-semibold whitespace-nowrap">${r.value == null ? '—' : fmt(r.value)}</td>
-      <td class="text-right">${plCell(r.day, r.chp)}</td><td class="text-right">${plCell(r.pl, r.plp)}</td>
-      <td class="text-right whitespace-nowrap">${activePort === 'all' && r.ids.length > 1 ? '<span class="text-xs text-slate-400">open a portfolio to edit</span>' : `<button class="mini" data-hed="${esc(r.ids[0][0])}|${esc(r.ids[0][1])}">Edit</button> <button class="mini danger" data-hdl="${esc(r.ids[0][0])}|${esc(r.ids[0][1])}">Delete</button>`}</td></tr>`).join('')}
-    </tbody><tfoot><tr style="font-weight:700"><td>Total (${rows.length})</td><td></td><td></td><td class="text-right whitespace-nowrap">${fmt(T.cost)}</td><td></td><td class="text-right whitespace-nowrap">${fmt(T.value)}</td><td class="text-right">${plCell(T.day, prevVal ? T.day / prevVal * 100 : null)}</td><td class="text-right">${plCell(tpl, T.vcost ? tpl / T.vcost * 100 : null)}</td><td></td></tr></tfoot></table></div>`;
+      <td class="text-right">${plCell(r.day, r.chp)}</td><td class="text-right">${plCell(r.pl, r.plp)}</td><td class="text-right whitespace-nowrap">${acts(r)}</td></tr>`).join('')}
+    </tbody><tfoot><tr style="font-weight:700"><td>Total (${rows.length})</td><td></td><td></td><td class="text-right whitespace-nowrap">${fmt(T.cost)}</td><td></td><td class="text-right whitespace-nowrap">${fmt(T.value)}</td><td class="text-right">${plCell(T.day, dayP)}</td><td class="text-right">${plCell(tpl, tplP)}</td><td></td></tr></tfoot></table></div>`;
+}
+function renderTradeList() {
+  const el = $('#tradeList'); if (!el) return;
+  const items = [];
+  scopeIds().forEach(pk => { const P = investments.portfolios[pk];
+    (P.trades || []).forEach(t => items.push({ kind: 'trade', pk, ...t, total: (+t.shares) * (+t.price) + (t.side === 'buy' ? 1 : -1) * (+t.charges || 0) }));
+    (P.holdings || []).forEach(h => items.push({ kind: 'open', pk, id: h.id, date: '', side: 'open', symbol: h.symbol, shares: h.shares, price: h.shares ? h.cost / h.shares : 0, total: +h.cost })); });
+  items.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  $('#tradeCount').textContent = items.length;
+  el.innerHTML = items.length ? items.map(t => `<li class="py-2"><div class="flex justify-between gap-2"><span style="min-width:0"><span class="pill ${t.side === 'buy' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' : t.side === 'sell' ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}">${t.side === 'open' ? 'Opening' : t.side === 'buy' ? 'Buy' : 'Sell'}</span> <b>${esc(t.symbol)}</b> <span class="text-slate-500">${(+t.shares).toLocaleString('en-US')} × ${px(t.price)}</span><div class="text-xs text-slate-400">${t.date ? esc(t.date) + ' · ' : ''}${esc(portName(t.pk))}${t.charges ? ' · charges ' + fmt(t.charges) : ''}${t.note ? ' · ' + esc(t.note) : ''}</div></span><span class="shrink-0 text-right"><b class="whitespace-nowrap">${fmt(t.total)}</b><div class="mt-1"><button class="mini" data-ted="${t.kind}|${esc(t.pk)}|${esc(t.id)}">Edit</button> <button class="mini danger" data-tdel="${t.kind}|${esc(t.pk)}|${esc(t.id)}">Delete</button></div></span></div></li>`).join('') : '<li class="py-3 text-sm text-slate-400">No trades recorded yet.</li>';
 }
 function renderDivStocks() {
   const box = $('#divStockBox'); if (!box) return;
-  const cost = {}; scopeHoldings().forEach(h => cost[h.symbol] = h.cost);
+  $('#divPills').innerHTML = portPills();
+  const net = calcPortfolioMetrics(activePort).netInvestment, inv = {};
+  scopeStocks().forEach(s => inv[s.symbol] = s.invested);
   const g = {};
   scopePorts().forEach(p => (p.dividends || []).forEach(d => { const s = (d.symbol || 'Others').toUpperCase(); const r = g[s] || (g[s] = { symbol: s, total: 0, count: 0, last: '' }); r.total += +d.amount || 0; r.count++; if (String(d.date) > r.last) r.last = String(d.date); }));
-  const rows = sortBy(Object.values(g).map(r => ({ ...r, cost: cost[r.symbol] || 0, pct: cost[r.symbol] ? r.total / cost[r.symbol] * 100 : null })), dSort);
-  if (!rows.length) { box.innerHTML = '<div class="text-center py-8 text-slate-400"><div class="text-3xl mb-1">🎁</div>No dividends recorded yet.</div>'; return; }
-  const tot = rows.reduce((a, r) => a + r.total, 0), tc = rows.reduce((a, r) => a + (r.pct != null ? r.cost : 0), 0), td = rows.reduce((a, r) => a + (r.pct != null ? r.total : 0), 0);
-  box.innerHTML = `<div class="inv-table-wrap" style="max-height:none"><table class="inv-table" style="min-width:560px"><thead><tr>${thS('symbol', 'Stock', dSort, 0, 'data-ds')}${thS('total', 'Total Dividend', dSort, 1, 'data-ds')}${thS('count', 'Payouts', dSort, 1, 'data-ds')}${thS('cost', 'Investment', dSort, 1, 'data-ds')}${thS('pct', 'Dividend % of Investment', dSort, 1, 'data-ds')}</tr></thead><tbody>
-    ${rows.map(r => `<tr><td><span class="pill text-white" style="background:${getTickerColor(r.symbol)}">${esc(r.symbol)}</span><div class="text-xs text-slate-400 mt-0.5">last ${esc(r.last)}</div></td><td class="text-right font-semibold text-emerald-600 whitespace-nowrap">${fmt(r.total)}</td><td class="text-right">${r.count}</td><td class="text-right text-slate-500 whitespace-nowrap">${r.cost ? fmt(r.cost) : '—'}</td><td class="text-right">${r.pct == null ? '<span class="text-xs text-slate-400">not held now</span>' : `<b>${r.pct.toFixed(2)}%</b><div style="height:4px;border-radius:9px;background:rgba(100,116,139,.2);margin-top:4px"><div style="height:4px;border-radius:9px;width:${Math.min(100, r.pct * 4)}%;background:#10b981"></div></div>`}</td></tr>`).join('')}
-    </tbody><tfoot><tr style="font-weight:700"><td>Total</td><td class="text-right whitespace-nowrap text-emerald-600">${fmt(tot)}</td><td class="text-right">${rows.reduce((a, r) => a + r.count, 0)}</td><td class="text-right whitespace-nowrap">${tc ? fmt(tc) : '—'}</td><td class="text-right">${tc ? (td / tc * 100).toFixed(2) + '%' : '—'}</td></tr></tfoot></table></div>
-    <p class="text-xs text-slate-400 mt-2">Dividend % = total dividends received from a stock ÷ its investment (total cost of current holding).</p>`;
-}
-$('#holdBox').onclick = async e => {
-  const th = e.target.closest('[data-hs]'); if (th) { const k = th.dataset.hs; hSort = { k, d: hSort.k === k ? -hSort.d : (k === 'symbol' ? 1 : -1) }; return renderHoldings(); }
-  const ed = e.target.closest('[data-hed]'), dl = e.target.closest('[data-hdl]');
-  if (ed) { const [pk, id] = ed.dataset.hed.split('|'); openHold(pk, (investments.portfolios[pk].holdings || []).find(h => h.id === id)); }
-  if (dl) {
-    const [pk, id] = dl.dataset.hdl.split('|'), P = investments.portfolios[pk], i = (P.holdings || []).findIndex(h => h.id === id); if (i < 0) return;
-    const h = P.holdings[i];
-    if (!(await confirmYes('Delete holding?', `${h.symbol} · ${(+h.shares).toLocaleString('en-US')} shares in ${P.name || pk}`))) return;
-    P.holdings.splice(i, 1); persist(); renderInvestments();
-    toast('Holding deleted', null, { label: 'Undo', fn: () => { P.holdings.splice(i, 0, h); persist(); renderInvestments(); } });
+  const rows = sortBy(Object.values(g).map(r => ({ ...r, pnet: net > 0 ? r.total / net * 100 : null, pcost: inv[r.symbol] ? r.total / inv[r.symbol] * 100 : null })), dSort);
+  $('#divBase').textContent = `${activePort === 'all' ? 'All portfolios' : portName(activePort)} · net invested ${fmt(net)}`;
+  if (!rows.length) { box.innerHTML = '<div class="text-center py-8 text-slate-400"><div class="text-3xl mb-1">🎁</div>No dividends recorded in this portfolio yet.</div>'; return; }
+  const tot = rows.reduce((a, r) => a + r.total, 0), cnt = rows.reduce((a, r) => a + r.count, 0);
+  const pc = r => r.pcost == null ? '<span class="text-xs text-slate-400" title="Record a Buy for this stock to see this">no buy cost</span>' : `<b>${r.pcost.toFixed(2)}%</b>`;
+  const pn = r => r.pnet == null ? '—' : `<b>${r.pnet.toFixed(2)}%</b><div class="hd-bar"><i style="width:${Math.min(100, r.pnet / Math.max(...rows.map(x => x.pnet || 0)) * 100)}%"></i></div>`;
+  const note = '<p class="text-xs text-slate-400 mt-2"><b>% of net invested</b> = stock\'s dividend ÷ the selected portfolio\'s net invested cash (deposits − withdrawals). <b>% of stock cost</b> = stock\'s dividend ÷ the amount you paid for that stock (opening positions + buys).</p>';
+  if (isMobile()) {
+    box.innerHTML = `<div class="flex justify-end mb-2">${sortSel([['total', 'Total dividend'], ['pcost', '% of stock cost'], ['count', 'Payouts'], ['symbol', 'Stock']], dSort, 'data-dsort')}</div>` + rows.map(r => `<div class="hd-card"><div class="hd-top"><span class="pill text-white" style="background:${getTickerColor(r.symbol)}">${esc(r.symbol)}</span><div class="hd-id"><div class="hd-sub">${r.count} payout${r.count === 1 ? '' : 's'} · last ${esc(r.last)}</div></div><div class="hd-val font-semibold text-emerald-600 dark:text-emerald-400">${fmt(r.total)}</div></div><div class="hd-grid"><div><span>% of net invested</span>${pn(r)}</div><div><span>% of stock cost</span>${pc(r)}</div></div></div>`).join('') +
+      `<div class="hd-card font-semibold flex justify-between"><span>Total · ${cnt} payouts</span><span class="text-emerald-600 dark:text-emerald-400">${fmt(tot)}${net > 0 ? ` · ${(tot / net * 100).toFixed(2)}%` : ''}</span></div>` + note;
+    return;
   }
+  box.innerHTML = `<div class="inv-table-wrap" style="max-height:none"><table class="inv-table" style="min-width:620px"><thead><tr>${thS('symbol', 'Stock', dSort, 0, 'data-ds')}${thS('total', 'Total Dividend', dSort, 1, 'data-ds')}${thS('count', 'Payouts', dSort, 1, 'data-ds')}${thS('pnet', '% of Net Invested', dSort, 1, 'data-ds')}${thS('pcost', '% of Stock Cost', dSort, 1, 'data-ds')}</tr></thead><tbody>
+    ${rows.map(r => `<tr><td><span class="pill text-white" style="background:${getTickerColor(r.symbol)}">${esc(r.symbol)}</span><div class="text-xs text-slate-400 mt-0.5">last ${esc(r.last)}</div></td><td class="text-right font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${fmt(r.total)}</td><td class="text-right">${r.count}</td><td class="text-right" style="min-width:9rem">${pn(r)}</td><td class="text-right">${pc(r)}</td></tr>`).join('')}
+    </tbody><tfoot><tr style="font-weight:700"><td>Total</td><td class="text-right whitespace-nowrap text-emerald-600 dark:text-emerald-400">${fmt(tot)}</td><td class="text-right">${cnt}</td><td class="text-right">${net > 0 ? (tot / net * 100).toFixed(2) + '%' : '—'}</td><td></td></tr></tfoot></table></div>` + note;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-selport]'); if (b) selectPortfolio(b.dataset.selport); });
+document.addEventListener('change', e => {
+  if (e.target.matches('[data-hsort]')) { const k = e.target.value; hSort = { k, d: k === 'symbol' ? 1 : -1 }; renderHoldings(); }
+  if (e.target.matches('[data-dsort]')) { const k = e.target.value; dSort = { k, d: k === 'symbol' ? 1 : -1 }; renderDivStocks(); }
+});
+$('#holdBox').onclick = e => {
+  const th = e.target.closest('[data-hs]'); if (th) { const k = th.dataset.hs; hSort = { k, d: hSort.k === k ? -hSort.d : (k === 'symbol' ? 1 : -1) }; return renderHoldings(); }
+  const tb = e.target.closest('[data-trade]'); if (tb) { const [side, sym] = tb.dataset.trade.split('|'); openTrade(null, null, side, sym); }
+};
+$('#tradeList').onclick = async e => {
+  const ed = e.target.closest('[data-ted]'), dl = e.target.closest('[data-tdel]'); if (!ed && !dl) return;
+  const [kind, pk, id] = (ed || dl).dataset[ed ? 'ted' : 'tdel'].split('|'), P = investments.portfolios[pk], arr = kind === 'open' ? (P.holdings || []) : (P.trades || []), rec = arr.find(x => x.id === id);
+  if (!rec) return;
+  if (ed) return kind === 'open' ? openHold(pk, rec) : openTrade(pk, rec);
+  if (!(await confirmYes('Delete this ' + (kind === 'open' ? 'opening position' : 'trade') + '?', `${rec.symbol} · ${(+rec.shares).toLocaleString('en-US')} shares · ${portName(pk)}`))) return;
+  const i = arr.indexOf(rec); arr.splice(i, 1); persist(); renderInvestments();
+  toast('Deleted', null, { label: 'Undo', fn: () => { arr.splice(i, 0, rec); persist(); renderInvestments(); } });
 };
 $('#divStockBox').onclick = e => { const th = e.target.closest('[data-ds]'); if (th) { const k = th.dataset.ds; dSort = { k, d: dSort.k === k ? -dSort.d : (k === 'symbol' ? 1 : -1) }; renderDivStocks(); } };
 $('#btnRefreshPrices').onclick = () => refreshPrices(true);
+$('#btnAddTrade').onclick = () => openTrade(null, null, 'buy', '');
 $('#btnAddHold').onclick = () => openHold(activePort === 'all' ? portIds()[0] : activePort);
+const symOpts = () => [...new Set([...POPULAR_TICKERS, ...portIds().flatMap(k => Object.keys(positions(k))), ...Object.keys(prices)])].sort().map(s => `<option value="${esc(s)}">`).join('');
+const ovlOpen = (o, f) => { o.classList.remove('hidden'); requestAnimationFrame(() => { o.classList.remove('closed'); f.classList.remove('closed'); }); };
+const ovlClose = (o, f) => { o.classList.add('closed'); f.classList.add('closed'); setTimeout(() => o.classList.add('hidden'), 250); };
 
+/* trade modal (Buy / Sell) */
+let tradeEdit = null, tradeSide = 'buy';
+function setSide(s) { tradeSide = s; document.querySelectorAll('#tSide .seg').forEach(b => { b.classList.toggle('on', b.dataset.s === s); b.classList.toggle('text-emerald-600', b.dataset.s === 'buy' && s === 'buy'); b.classList.toggle('text-rose-600', b.dataset.s === 'sell' && s === 'sell'); }); tradeHint(); }
+document.querySelectorAll('#tSide .seg').forEach(b => b.onclick = () => setSide(b.dataset.s));
+function openTrade(pk, t, side, sym) {
+  tradeEdit = t ? { pk, id: t.id } : null;
+  $('#tradeTitle').textContent = t ? 'Edit trade' : 'Record a trade';
+  $('#tPort').innerHTML = portIds().map(k => `<option value="${esc(k)}">${esc(portName(k))}</option>`).join('');
+  $('#tPort').value = pk || (activePort !== 'all' ? activePort : (sym && portIds().find(k => (positions(k)[sym] || {}).shares > 0)) || portIds()[0]);
+  $('#tSymList').innerHTML = symOpts();
+  $('#tSym').value = t ? t.symbol : (sym || ''); $('#tDate').value = t ? t.date : ymd(new Date());
+  $('#tShares').value = t ? t.shares : ''; $('#tPrice').value = t ? t.price : (sym && prices[sym] ? prices[sym].c : ''); $('#tCharges').value = t && t.charges ? t.charges : ''; $('#tNote').value = t ? t.note || '' : '';
+  $('#tErr').textContent = ''; setSide(t ? t.side : (side || 'buy'));
+  ovlOpen($('#tradeOvl'), $('#tradeForm')); setTimeout(() => ($('#tSym').value ? $('#tShares') : $('#tSym')).focus(), 260);
+}
+function heldNow(pk, sym) { // shares held, ignoring the trade being edited
+  const P = investments.portfolios[pk]; if (!P) return 0;
+  const saved = P.trades; if (tradeEdit && tradeEdit.pk === pk) P.trades = (saved || []).filter(x => x.id !== tradeEdit.id);
+  const r = positions(pk)[sym]; P.trades = saved; return r ? r.shares : 0;
+}
+function tradeHint() {
+  const sh = +$('#tShares').value, pr = +$('#tPrice').value, ch = +$('#tCharges').value || 0, sym = $('#tSym').value.trim().toUpperCase();
+  const held = sym ? heldNow($('#tPort').value, sym) : 0;
+  $('#tHint').innerHTML = (sh && pr ? `Total ${tradeSide === 'buy' ? 'cost' : 'proceeds'}: <b>${fmt(sh * pr + (tradeSide === 'buy' ? ch : -ch))}</b>` : 'Enter shares and price') + (sym ? ` · You hold ${held.toLocaleString('en-US')} ${esc(sym)} in ${esc(portName($('#tPort').value))}` : '');
+}
+['tShares', 'tPrice', 'tCharges', 'tPort'].forEach(id => $('#' + id).addEventListener('input', tradeHint));
+$('#tSym').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9.]/g, ''); if (!tradeEdit && prices[e.target.value] && !$('#tPrice').value) $('#tPrice').value = prices[e.target.value].c; tradeHint(); };
+$('#tradeClose').onclick = $('#tradeCancel').onclick = () => ovlClose($('#tradeOvl'), $('#tradeForm'));
+$('#tradeOvl').addEventListener('mousedown', e => { if (e.target.id === 'tradeOvl') ovlClose($('#tradeOvl'), $('#tradeForm')); });
+$('#tradeForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const pk = $('#tPort').value, sym = $('#tSym').value.trim().toUpperCase(), shares = parseFloat($('#tShares').value), price = parseFloat($('#tPrice').value), charges = parseFloat($('#tCharges').value) || 0;
+  if (!sym) return $('#tErr').textContent = 'Enter the stock symbol (e.g. POL)';
+  if (!(shares > 0)) return $('#tErr').textContent = 'Enter the number of shares';
+  if (!(price > 0)) return $('#tErr').textContent = 'Enter the price per share';
+  if (!$('#tDate').value) return $('#tErr').textContent = 'Pick the trade date';
+  if (tradeSide === 'sell') { const h = heldNow(pk, sym); if (shares > h + 1e-9) return $('#tErr').textContent = `You hold only ${h.toLocaleString('en-US')} ${sym} in ${portName(pk)}.`; }
+  if (tradeEdit && tradeEdit.pk !== pk) { const O = investments.portfolios[tradeEdit.pk]; O.trades = (O.trades || []).filter(x => x.id !== tradeEdit.id); }
+  const P = investments.portfolios[pk]; if (!P.trades) P.trades = [];
+  const rec = { id: tradeEdit ? tradeEdit.id : uid(), date: $('#tDate').value, side: tradeSide, symbol: sym, shares, price, charges, note: $('#tNote').value.trim() };
+  const i = P.trades.findIndex(x => x.id === rec.id); i >= 0 ? P.trades[i] = rec : P.trades.push(rec);
+  persist(); ovlClose($('#tradeOvl'), $('#tradeForm')); renderInvestments(); toast(tradeEdit ? 'Trade updated' : (tradeSide === 'buy' ? 'Buy recorded' : 'Sell recorded')); refreshPrices(true);
+});
+
+/* Import a broker holdings CSV (Symbol, Company Name, Quantity, Total Cost or Avg Cost, Realized P&L) as a portfolio's opening positions */
+function parseCsv(t) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) { const c = t[i];
+    if (q) { if (c === '"' && t[i + 1] === '"') { f += '"'; i++; } else if (c === '"') q = false; else f += c; }
+    else if (c === '"') q = true; else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(f); f = ''; if (row.some(x => x.trim())) rows.push(row); row = []; }
+    else f += c; }
+  row.push(f); if (row.some(x => x.trim())) rows.push(row); return rows;
+}
+$('#btnImportHold').onclick = () => $('#holdCsv').click();
+$('#holdCsv').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const rows = parseCsv((await f.text()).replace(/^﻿/, '')); if (rows.length < 2) return toast('CSV has no rows', 'err');
+  const H = rows[0].map(h => h.trim().toLowerCase()), col = re => H.findIndex(h => re.test(h));
+  const iS = col(/^symbol|ticker|scrip/), iN = col(/company|name/), iQ = col(/quantity|qty|shares|holding/), iT = col(/total cost/), iA = col(/avg|average/), iR = col(/realized|realised/);
+  if (iS < 0 || iQ < 0 || (iT < 0 && iA < 0)) return toast('Need Symbol, Quantity and Total/Avg Cost columns', 'err');
+  const n = v => parseFloat(String(v || '').replace(/[,\s]/g, '')) || 0;
+  const list = rows.slice(1).map(r => { const sh = n(r[iQ]), cost = iT >= 0 ? n(r[iT]) : n(r[iA]) * sh; return { id: uid(), symbol: String(r[iS] || '').trim().toUpperCase(), name: iN >= 0 ? String(r[iN] || '').trim() : '', shares: sh, cost, realized: iR >= 0 ? n(r[iR]) : 0 }; }).filter(h => h.symbol && h.shares > 0 && h.cost > 0);
+  if (!list.length) return toast('No valid holdings found in the CSV', 'err');
+  const guess = portIds().find(k => new RegExp(portName(k), 'i').test(f.name)) || (activePort !== 'all' ? activePort : null);
+  const pk = await confirmBox('Import ' + list.length + ' holdings', 'Replace the opening positions of which portfolio? Trades you recorded stay as they are.', [{ label: 'Cancel', value: null }].concat(portIds().map(k => ({ label: portName(k) + (k === guess ? ' ✓' : ''), value: k, cls: k === guess ? 'btn-p' : 'btn-s' }))));
+  if (!pk) return;
+  investments.portfolios[pk].holdings = list; persist(); renderInvestments(); refreshPrices(true); toast(`${list.length} holdings loaded into ${portName(pk)}`);
+};
+/* opening-position modal (shares already held before you started recording trades) */
 let holdEdit = null;
 function openHold(pk, h) {
   holdEdit = h ? { pk, id: h.id } : null;
-  $('#holdTitle').textContent = h ? 'Edit holding' : 'Add holding';
-  $('#hPort').innerHTML = portIds().map(k => `<option value="${esc(k)}">${esc(investments.portfolios[k].name || k)}</option>`).join(''); $('#hPort').value = pk;
-  $('#hSymList').innerHTML = [...new Set([...POPULAR_TICKERS, ...allHoldingSyms()])].map(s => `<option value="${esc(s)}">`).join('');
+  $('#holdTitle').textContent = h ? 'Edit opening position' : 'Add opening position';
+  $('#hPort').innerHTML = portIds().map(k => `<option value="${esc(k)}">${esc(portName(k))}</option>`).join(''); $('#hPort').value = pk;
+  $('#hSymList').innerHTML = symOpts();
   $('#hSym').value = h ? h.symbol : ''; $('#hName').value = h ? h.name || '' : ''; $('#hShares').value = h ? h.shares : ''; $('#hCost').value = h ? +(+h.cost).toFixed(2) : '';
   $('#hBuy').value = h && h.shares ? +(h.cost / h.shares).toFixed(4) : ''; $('#hErr').textContent = '';
-  const o = $('#holdOvl'); o.classList.remove('hidden'); requestAnimationFrame(() => { o.classList.remove('closed'); $('#holdForm').classList.remove('closed'); }); setTimeout(() => $('#hSym').focus(), 260);
+  ovlOpen($('#holdOvl'), $('#holdForm')); setTimeout(() => $('#hSym').focus(), 260);
 }
-function closeHold() { const o = $('#holdOvl'); o.classList.add('closed'); $('#holdForm').classList.add('closed'); setTimeout(() => o.classList.add('hidden'), 250); }
+const closeHold = () => ovlClose($('#holdOvl'), $('#holdForm'));
 $('#holdClose').onclick = $('#holdCancel').onclick = closeHold;
 $('#holdOvl').addEventListener('mousedown', e => { if (e.target.id === 'holdOvl') closeHold(); });
 $('#hSym').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9.]/g, ''); };
-$('#hBuy').oninput = () => { const s = +$('#hShares').value, b = +$('#hBuy').value; if (s && b) $('#hCost').value = +(s * b).toFixed(2); };
+$('#hBuy').oninput = $('#hShares').oninput = () => { const s = +$('#hShares').value, b = +$('#hBuy').value; if (s && b) $('#hCost').value = +(s * b).toFixed(2); };
 $('#hCost').oninput = () => { const s = +$('#hShares').value, c = +$('#hCost').value; if (s && c) $('#hBuy').value = +(c / s).toFixed(4); };
-$('#hShares').oninput = () => { const s = +$('#hShares').value, b = +$('#hBuy').value; if (s && b) $('#hCost').value = +(s * b).toFixed(2); };
 $('#holdForm').addEventListener('submit', ev => {
   ev.preventDefault();
   const pk = $('#hPort').value, sym = $('#hSym').value.trim().toUpperCase(), shares = parseFloat($('#hShares').value), cost = parseFloat($('#hCost').value);
@@ -3054,11 +3234,10 @@ $('#holdForm').addEventListener('submit', ev => {
   if (!(cost > 0)) return $('#hErr').textContent = 'Enter the buy price or total cost';
   const P = investments.portfolios[pk]; if (!P.holdings) P.holdings = [];
   if (holdEdit && holdEdit.pk !== pk) { const O = investments.portfolios[holdEdit.pk]; O.holdings = (O.holdings || []).filter(x => x.id !== holdEdit.id); }
-  const dup = P.holdings.find(x => x.symbol === sym && (!holdEdit || x.id !== holdEdit.id));
-  if (dup) return $('#hErr').textContent = `${sym} is already in this portfolio. Edit that row instead.`;
+  if (P.holdings.find(x => x.symbol === sym && (!holdEdit || x.id !== holdEdit.id))) return $('#hErr').textContent = `${sym} already has an opening position here. Edit it instead.`;
   const rec = { id: holdEdit ? holdEdit.id : uid(), symbol: sym, name: $('#hName').value.trim(), shares, cost };
   const i = P.holdings.findIndex(x => x.id === rec.id); i >= 0 ? P.holdings[i] = rec : P.holdings.push(rec);
-  persist(); closeHold(); renderInvestments(); toast(holdEdit ? 'Holding updated' : 'Holding added'); refreshPrices(true);
+  persist(); closeHold(); renderInvestments(); toast(holdEdit ? 'Opening position updated' : 'Opening position added'); refreshPrices(true);
 });
 
 
