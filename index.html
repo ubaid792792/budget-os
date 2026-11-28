@@ -560,7 +560,7 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
     <section class="card" id="tmSec">
       <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
         <div><h2 class="font-semibold">🗺️ Holdings Map</h2><p class="text-xs text-slate-400" id="tmNote"></p></div>
-        <div class="hd-seg" id="tmTabs"><button type="button" data-tm="cost">Weight · Investment</button><button type="button" data-tm="value">Weight · Market Value</button><button type="button" data-tm="pl">P&amp;L</button></div>
+        <div class="hd-seg" id="tmTabs"><button type="button" data-tm="cost">Weight · Investment</button><button type="button" data-tm="value">Weight · Market Value</button><button type="button" data-tm="pl">P&amp;L</button><button type="button" data-tm="div">Dividends</button></div>
       </div>
       <div id="tmPills" class="mb-3"></div>
       <div id="tmBox"></div>
@@ -574,20 +574,7 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
     </section>
 
     <!-- Visual Analytics & Charts Row -->
-    <section class="grid lg:grid-cols-2 gap-4">
-      <!-- Stock Dividend Contribution Donut -->
-      <div class="card lg:col-span-1">
-        <div class="flex items-center justify-between mb-2">
-          <h2 class="font-semibold text-sm">Dividends by Stock</h2>
-          <span class="text-xs text-slate-400" id="ci1Subtitle">All Stocks</span>
-        </div>
-        <div class="cvbox" style="height:25rem">
-          <div class="cvscroll"><div class="cv"><canvas id="ci1"></canvas></div></div>
-          <div id="ei1" class="empty hidden"></div>
-        </div>
-        <div id="li1" class="max-h-36 overflow-y-auto mt-2.5"></div>
-      </div>
-
+    <section class="grid gap-4">
       <!-- Monthly Dividend Timeline Bar Chart -->
       <div class="card lg:col-span-1">
         <div class="flex items-center justify-between mb-2">
@@ -932,7 +919,7 @@ header.sticky { padding-top: max(0.625rem, env(safe-area-inset-top, 0.625rem)); 
 
 <script>
 'use strict';
-const APP_VERSION = '2026-11-28.8';
+const APP_VERSION = '2026-11-28.9';
 (function autoUpdate() {   // GitHub Pages and some browsers serve a cached copy; check for a newer published copy and reload into it
   if (!/^https?:$/.test(location.protocol)) return;
   const check = async () => {
@@ -3211,11 +3198,15 @@ function renderTreemap() {
   document.querySelectorAll('#tmTabs [data-tm]').forEach(b => b.classList.toggle('on', b.dataset.tm === tmMode));
   const H0 = scopeHoldings();
   let items, title;
-  if (tmMode === 'pl') { items = H0.filter(r => r.pl != null && Math.abs(r.pl) > 0).map(r => ({ s: r.symbol, v: Math.abs(r.pl), raw: r.pl, pct: r.plp, c: r.pl >= 0 ? '#22a447' : '#d93030' })); title = 'Size = profit or loss amount · green gain, red loss'; }
+  if (tmMode === 'div') {
+    const g = {}; scopePorts().forEach(p => (p.dividends || []).forEach(d => { const s = (d.symbol || 'Others').toUpperCase(); g[s] = (g[s] || 0) + (+d.amount || 0); }));
+    items = Object.keys(g).filter(k => g[k] > 0).map(k => ({ s: k, v: g[k], raw: g[k], c: getTickerColor(k) })); const t = items.reduce((a, b) => a + b.v, 0); items.forEach(i => i.pct = i.v / t * 100);
+    title = `Dividends received by stock · total ${fmt(t)}`;
+  } else if (tmMode === 'pl') { items = H0.filter(r => r.pl != null && Math.abs(r.pl) > 0).map(r => ({ s: r.symbol, v: Math.abs(r.pl), raw: r.pl, pct: r.plp, c: r.pl >= 0 ? '#22a447' : '#d93030' })); title = 'Size = profit or loss amount · green gain, red loss'; }
   else { const k = tmMode === 'cost' ? 'cost' : 'value'; items = H0.filter(r => r[k] > 0).map(r => ({ s: r.symbol, v: r[k], raw: r[k], c: getTickerColor(r.symbol) })); const t = items.reduce((a, b) => a + b.v, 0); items.forEach(i => i.pct = i.v / t * 100); title = tmMode === 'cost' ? 'Share of the amount invested in each stock' : 'Share of current market value'; }
   items.sort((a, b) => b.v - a.v);
   $('#tmNote').textContent = title;
-  if (!items.length) { box.innerHTML = `<div class="text-center py-10 text-slate-400"><div class="text-3xl mb-1">🗺️</div>${H0.length ? 'Waiting for prices…' : 'No holdings in this portfolio yet.'}</div>`; return; }
+  if (!items.length) { box.innerHTML = `<div class="text-center py-10 text-slate-400"><div class="text-3xl mb-1">🗺️</div>${tmMode === 'div' ? 'No dividends recorded in this portfolio yet.' : H0.length ? 'Waiting for prices…' : 'No holdings in this portfolio yet.'}</div>`; return; }
   const wrapW = box.clientWidth || 600, mob = isMobile(), mapW = mob ? wrapW : Math.max(320, wrapW * 0.64), mapH = mob ? Math.round(Math.min(360, wrapW * 0.85)) : Math.round(Math.min(440, Math.max(300, mapW * 0.62)));
   const rects = squarify(items, 0, 0, mapW, mapH);
   const lab = r => { const big = r.w > 70 && r.h > 34, mid = r.w > 34 && r.h > 20; return big ? `<b>${esc(r.s)}</b>${tmMode === 'pl' ? `<span>${r.pct >= 0 ? '+' : ''}${(r.pct ?? 0).toFixed(1)}%</span>` : `<span>${r.pct.toFixed(1)}%</span>`}` : mid ? `<b>${esc(r.s.slice(0, Math.max(2, Math.floor(r.w / 11))))}</b>` : ''; };
@@ -3537,41 +3528,6 @@ function renderInvestmentCharts() {
 
   const ports = investments.portfolios;
   const pList = activePort === 'all' ? [ports.ktrades, ports.akd].filter(Boolean) : [ports[activePort]].filter(Boolean);
-
-  // --- Chart 1: Dividends by Stock Donut ---
-  const divByStock = {};
-  let totDivs = 0;
-  pList.forEach(p => {
-    (p.dividends || []).forEach(d => {
-      const sym = (d.symbol || 'OTHER').toUpperCase().trim();
-      const amt = Number(d.amount) || 0;
-      divByStock[sym] = (divByStock[sym] || 0) + amt;
-      totDivs += amt;
-    });
-  });
-
-  const sortedStocks = Object.keys(divByStock).sort((a, b) => divByStock[b] - divByStock[a]);
-  const hasDivs = sortedStocks.length > 0 && totDivs > 0;
-  show('ci1', hasDivs);
-  $('#ci1Subtitle').textContent = sortedStocks.length + ' stocks';
-
-  if (hasDivs) {
-    const stockColors = sortedStocks.map(getTickerColor);
-    const stockVals = sortedStocks.map(s => divByStock[s]);
-    donutWithCallouts('ci1', sortedStocks, stockVals, stockColors);
-    $('#li1').innerHTML = `
-      <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 pt-3.5 border-t border-slate-100 dark:border-slate-800/80">
-        ${sortedStocks.map((s, i) => `
-          <div class="inline-flex items-center gap-1.5 py-0.5 text-xs whitespace-nowrap" style="color:${stockColors[i]}">
-            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${stockColors[i]}"></span>
-            <span class="font-bold tracking-tight">${esc(s)}</span>
-            <span class="font-semibold">${fmt(stockVals[i])}</span>
-            <span class="text-[11px] font-normal opacity-90">(${((stockVals[i] / totDivs) * 100).toFixed(1)}%)</span>
-          </div>
-        `).join('')}
-      </div>
-    `;
-  }
 
   // --- Chart 3: Monthly Dividend Timeline ---
   const monthlyDivs = {};
